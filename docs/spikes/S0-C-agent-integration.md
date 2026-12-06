@@ -33,27 +33,38 @@ and notifications including `item/agentMessage/delta` and `turn/completed` with 
 `completed`, `interrupted` or `failed`.
 
 `uv run python spikes/agent-smoke/codex_app_server_smoke.py` (empty temp directory, read-only
-sandbox, `untrusted` approvals) recorded `spikes/agent-smoke/codex-app-server-observed.json`:
+sandbox, `untrusted` approvals) recorded `spikes/agent-smoke/codex-app-server-observed.json` in
+17.9 s:
 
 | Step | Observed |
 |---|---|
 | `initialize`, `initialized` | Succeeded |
 | `account/read` | Account type `chatgpt`, `requiresOpenaiAuth: true` (no identifiers recorded) |
 | `thread/start` | Succeeded with `sandbox: read-only`, `approvalPolicy: untrusted`, `ephemeral: true` |
-| `turn/start` | Accepted; `turn/started`, `item/started`, `item/completed` (user message) streamed |
-| Inference | Failed: 7 `error` notifications (`responseStreamDisconnected`, `willRetry: true`) |
-| `turn/interrupt` after 90 s | `turn/completed` with status `interrupted` |
+| Plain turn | Status `completed`; reply exactly `QC-SMOKE-OK`, streamed via `item/agentMessage/delta` |
+| Approval turn | Codex sent `item/commandExecution/requestApproval` for `powershell.exe -Command 'echo qc-approval-probe'`; the client answered `decline`; `serverRequest/resolved`; the turn completed without running the command |
+| Interrupt turn | `turn/interrupt` after the first delta; status `interrupted` |
+| Errors | None |
 
-`codex doctor` explains the inference failure: this Codex installation routes ChatGPT inference
-to `http://127.0.0.1:3425/backend-api/...`, where nothing is listening (connection refused, no
-listener in `netstat`). Codex's configuration was not changed. As a result, a model reply and the
-approval round trip could not be observed; both remain **pending verification**.
+The first attempt failed, which matters for support: this Codex installation routes ChatGPT
+inference through a local proxy at `http://127.0.0.1:3425` (`openai_base_url` in the user's Codex
+configuration). While the proxy was not running, the turn produced only
+`responseStreamDisconnected` errors with `willRetry: true`, and `turn/interrupt` still ended it as
+`interrupted`; `codex doctor` identified the unreachable endpoint. After the maintainer started the
+proxy, `codex doctor` reported the endpoints reachable and the run above succeeded. QuantCompile
+should surface such reachability problems instead of waiting silently.
 
 **External MCP through Codex.** `spikes/agent-smoke/codex_mcp_startup_check.py` starts
 `codex app-server` with per-process `-c mcp_servers.quantcompile.*` overrides (no configuration
-change). Codex reported the QuantCompile server `starting` then `ready`
-(`spikes/agent-smoke/codex-mcp-startup-observed.json`). A model-initiated tool call needs
-inference and is pending.
+change); Codex reported the QuantCompile server `starting`, then `ready`
+(`spikes/agent-smoke/codex-mcp-startup-observed.json`). A model-initiated tool call ran through
+`codex exec --json --sandbox read-only` with the same overrides, asking for the paper title
+(`spikes/agent-smoke/codex-mcp-tool-call-observed.json`):
+
+- without further configuration, Codex attempted `get_project_context`, but the call failed:
+  MCP tool approval is required and non-interactive `exec` cannot ask;
+- with `-c mcp_servers.quantcompile.default_tools_approval_mode="approve"` for this read-only
+  server, the call completed and Codex answered `Two Moving Averages on a Synthetic Daily Series`.
 
 **Authentication for a distributed app.** OpenAI's Sign in with ChatGPT documentation for
 open-source clients requires the app to obtain its own OAuth access token through a registered
@@ -90,7 +101,8 @@ stdin close, and crash detection by end of stream.
 
 ## Limits of this evidence
 
-- No model inference ran, because of the local Codex routing described above.
+- Codex was verified with one account, one CLI version (0.172.0) and the maintainer's local proxy
+  in the inference path; each supported Codex version needs its own smoke test.
 - The sidecar probe is plain JavaScript; TypeScript tooling arrives with the real bridge (QC-011).
 - MCP was exercised over stdio only; no HTTP transport and no client authentication.
 

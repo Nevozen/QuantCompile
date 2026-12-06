@@ -11,67 +11,49 @@
   },
   "plain_turn": {
     "approval_requests": [],
-    "interrupt_sent": "after_no_completion",
-    "errors": [
+    "interrupt_sent": false,
+    "errors": [],
+    "status": "completed",
+    "reply": "QC-SMOKE-OK"
+  },
+  "inference_available": true,
+  "approval_turn": {
+    "approval_requests": [
       {
-        "kind": [
-          "responseStreamDisconnected"
-        ],
-        "will_retry": true
-      },
-      {
-        "kind": [
-          "responseStreamDisconnected"
-        ],
-        "will_retry": true
-      },
-      {
-        "kind": [
-          "responseStreamDisconnected"
-        ],
-        "will_retry": true
-      },
-      {
-        "kind": [
-          "responseStreamDisconnected"
-        ],
-        "will_retry": true
-      },
-      {
-        "kind": [
-          "responseStreamDisconnected"
-        ],
-        "will_retry": true
-      },
-      {
-        "kind": [
-          "responseStreamDisconnected"
-        ],
-        "will_retry": true
-      },
-      {
-        "kind": [
-          "responseStreamDisconnected"
-        ],
-        "will_retry": true
+        "method": "item/commandExecution/requestApproval",
+        "command": "\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command 'echo qc-approval-probe'",
+        "decision_sent": "decline"
       }
     ],
-    "status": "interrupted",
-    "reply": ""
+    "interrupt_sent": false,
+    "errors": [],
+    "status": "completed",
+    "reply": "I\u2019ll run the command in PowerShell and report what it prints.The shell command was rejected before it ran, so it produced no output."
   },
-  "inference_available": false,
+  "interrupted_turn": {
+    "approval_requests": [],
+    "interrupt_sent": true,
+    "errors": [],
+    "status": "interrupted",
+    "reply": "1"
+  },
   "notification_methods": {
+    "account/rateLimits/updated": 4,
     "account/updated": 1,
-    "error": 7,
-    "item/completed": 1,
-    "item/started": 1,
+    "hook/completed": 2,
+    "hook/started": 2,
+    "item/agentMessage/delta": 41,
+    "item/commandExecution/requestApproval": 1,
+    "item/completed": 8,
+    "item/started": 9,
     "mcpServer/startupStatus/updated": 8,
     "remoteControl/status/changed": 1,
+    "serverRequest/resolved": 1,
     "thread/started": 1,
-    "thread/status/changed": 2,
-    "turn/completed": 1,
-    "turn/started": 1,
-    "warning": 1
+    "thread/status/changed": 8,
+    "thread/tokenUsage/updated": 4,
+    "turn/completed": 3,
+    "turn/started": 3
   },
-  "elapsed_seconds": 93.5
+  "elapsed_seconds": 17.9
 }
