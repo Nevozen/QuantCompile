@@ -1,0 +1,197 @@
+{
+  "golden_version": 1,
+  "id": "win_and_loss",
+  "description": "One winning and one losing round trip: win rate, profit factor and drawdown.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "1",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "101",
+      "low": "99",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "112",
+      "low": "99",
+      "close": "110"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "120",
+      "high": "131",
+      "low": "118",
+      "close": "130"
+    },
+    {
+      "timestamp": "2024-01-04T00:00:00Z",
+      "open": "135",
+      "high": "141",
+      "low": "134",
+      "close": "140"
+    },
+    {
+      "timestamp": "2024-01-05T00:00:00Z",
+      "open": "150",
+      "high": "152",
+      "low": "129",
+      "close": "130"
+    },
+    {
+      "timestamp": "2024-01-06T00:00:00Z",
+      "open": "125",
+      "high": "126",
+      "low": "119",
+      "close": "120"
+    }
+  ],
+  "signals": {
+    "entry": [
+      true,
+      false,
+      false,
+      true,
+      false,
+      false
+    ],
+    "exit": [
+      false,
+      true,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "succeeded",
+    "fills": [
+      {
+        "bar": 1,
+        "side": "buy",
+        "price": "100",
+        "quantity": "10",
+        "notional": "1000",
+        "fee": "0",
+        "slippage_cost": "0"
+      },
+      {
+        "bar": 2,
+        "side": "sell",
+        "price": "120",
+        "quantity": "10",
+        "notional": "1200",
+        "fee": "0",
+        "slippage_cost": "0"
+      },
+      {
+        "bar": 4,
+        "side": "buy",
+        "price": "150",
+        "quantity": "8",
+        "notional": "1200",
+        "fee": "0",
+        "slippage_cost": "0"
+      },
+      {
+        "bar": 5,
+        "side": "sell",
+        "price": "125",
+        "quantity": "8",
+        "notional": "1000",
+        "fee": "0",
+        "slippage_cost": "0"
+      }
+    ],
+    "trades": [
+      {
+        "entry_bar": 1,
+        "exit_bar": 2,
+        "pnl": "200"
+      },
+      {
+        "entry_bar": 4,
+        "exit_bar": 5,
+        "pnl": "-200"
+      }
+    ],
+    "cash": [
+      "1000",
+      "0",
+      "1200",
+      "1200",
+      "0",
+      "1000"
+    ],
+    "position": [
+      "0",
+      "10",
+      "0",
+      "0",
+      "8",
+      "0"
+    ],
+    "equity": [
+      "1000",
+      "1100",
+      "1200",
+      "1200",
+      "1040",
+      "1000"
+    ],
+    "final": {
+      "cash": "1000",
+      "quantity": "0",
+      "equity": "1000"
+    },
+    "warnings": [],
+    "metrics": {
+      "total_return": {
+        "value": "0",
+        "reason": null
+      },
+      "win_rate": {
+        "value": "0.5",
+        "reason": null
+      },
+      "profit_factor": {
+        "value": "1",
+        "reason": null
+      },
+      "trade_count": {
+        "value": 2,
+        "reason": null
+      },
+      "fill_count": {
+        "value": 4,
+        "reason": null
+      },
+      "turnover": {
+        "value": "4.4",
+        "reason": null
+      },
+      "max_drawdown": {
+        "value": "0.166666666666666666666666666667",
+        "reason": null
+      }
+    }
+  },
+  "derivation": [
+    "Trade 1: buy 10 at 100, sell at 120: +200. Trade 2: buy 1200 / 150 = 8 at 150, sell at 125: -200.",
+    "Win rate 1 / 2; profit factor 200 / 200 = 1. Peak equity 1200 falls to 1000: drawdown 200 / 1200 = 1/6.",
+    "Turnover = (1000 + 1200 + 1200 + 1000) / 1000 = 4.4."
+  ]
+}

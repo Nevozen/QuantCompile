@@ -1,0 +1,145 @@
+{
+  "golden_version": 1,
+  "id": "statistics_with_downside",
+  "description": "Returns 2%, -1%, 2%, -1%: closed-form volatility, Sharpe, Sortino and drawdown.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "1",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "102",
+      "low": "100",
+      "close": "102"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "102",
+      "high": "102",
+      "low": "100.98",
+      "close": "100.98"
+    },
+    {
+      "timestamp": "2024-01-04T00:00:00Z",
+      "open": "100.98",
+      "high": "102.9996",
+      "low": "100.98",
+      "close": "102.9996"
+    },
+    {
+      "timestamp": "2024-01-05T00:00:00Z",
+      "open": "102.9996",
+      "high": "102.9996",
+      "low": "101.969604",
+      "close": "101.969604"
+    }
+  ],
+  "signals": {
+    "entry": [
+      true,
+      false,
+      false,
+      false,
+      false
+    ],
+    "exit": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "succeeded",
+    "fills": [
+      {
+        "bar": 1,
+        "side": "buy",
+        "price": "100",
+        "quantity": "10",
+        "notional": "1000",
+        "fee": "0",
+        "slippage_cost": "0"
+      }
+    ],
+    "trades": [],
+    "cash": [
+      "1000",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "position": [
+      "0",
+      "10",
+      "10",
+      "10",
+      "10"
+    ],
+    "equity": [
+      "1000",
+      "1020",
+      "1009.8",
+      "1029.996",
+      "1019.69604"
+    ],
+    "final": {
+      "cash": "0",
+      "quantity": "10",
+      "equity": "1019.69604"
+    },
+    "warnings": [
+      {
+        "code": "open_position_at_end",
+        "bar": 4
+      }
+    ],
+    "metrics": {
+      "total_return": {
+        "value": "0.01969604",
+        "reason": null
+      },
+      "max_drawdown": {
+        "value": "0.01",
+        "reason": null
+      },
+      "volatility_annualized": {
+        "value": "0.3309078421554859433881656",
+        "reason": null
+      },
+      "sharpe": {
+        "value": "5.5151307025914323898027607",
+        "reason": null
+      },
+      "sortino": {
+        "value": "13.5092560861062960308734169",
+        "reason": null
+      }
+    }
+  },
+  "derivation": [
+    "Returns 0.02, -0.01, 0.02, -0.01; mean 0.005; deviations +-0.015; sample variance 4 x 0.015^2 / 3 = 0.0003.",
+    "Volatility = sqrt(0.0003 x 365) = sqrt(0.1095). Sharpe = 0.005 / sqrt(0.0003) x sqrt(365) = sqrt(365 / 12).",
+    "Downside deviation = sqrt((0.01^2 + 0.01^2) / 4) = sqrt(0.00005); Sortino = 0.005 / sqrt(0.00005) x sqrt(365) = sqrt(182.5).",
+    "Drawdowns: 1020 -> 1009.8 and 1029.996 -> 1019.69604 are both exactly 1%."
+  ]
+}

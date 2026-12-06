@@ -1,0 +1,62 @@
+{
+  "golden_version": 1,
+  "id": "conflicting_signals",
+  "description": "Entry and exit on the same bar reject the run.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "1",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    }
+  ],
+  "signals": {
+    "entry": [
+      false,
+      true,
+      false
+    ],
+    "exit": [
+      false,
+      true,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "rejected",
+    "error": {
+      "code": "conflicting_signals",
+      "bar": 1
+    }
+  },
+  "derivation": [
+    "Simultaneous entry and exit is ambiguous; the default policy rejects it."
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "golden_version": 1,
+  "id": "redundant_signals_ignored",
+  "description": "Entries while invested and exits while flat are ignored and reported; a zero-P&L trade is not a win.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "1",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-04T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-05T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    }
+  ],
+  "signals": {
+    "entry": [
+      true,
+      true,
+      false,
+      false,
+      false
+    ],
+    "exit": [
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "expected": {
+    "outcome": "succeeded",
+    "fills": [
+      {
+        "bar": 1,
+        "side": "buy",
+        "price": "100",
+        "quantity": "10",
+        "notional": "1000",
+        "fee": "0",
+        "slippage_cost": "0"
+      },
+      {
+        "bar": 4,
+        "side": "sell",
+        "price": "100",
+        "quantity": "10",
+        "notional": "1000",
+        "fee": "0",
+        "slippage_cost": "0"
+      }
+    ],
+    "trades": [
+      {
+        "entry_bar": 1,
+        "exit_bar": 4,
+        "pnl": "0"
+      }
+    ],
+    "cash": [
+      "1000",
+      "0",
+      "0",
+      "0",
+      "1000"
+    ],
+    "position": [
+      "0",
+      "10",
+      "10",
+      "10",
+      "0"
+    ],
+    "equity": [
+      "1000",
+      "1000",
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "final": {
+      "cash": "1000",
+      "quantity": "0",
+      "equity": "1000"
+    },
+    "warnings": [
+      {
+        "code": "redundant_entry_ignored",
+        "bar": 1
+      },
+      {
+        "code": "exit_while_flat_ignored",
+        "bar": 4
+      }
+    ],
+    "metrics": {
+      "trade_count": {
+        "value": 1,
+        "reason": null
+      },
+      "fill_count": {
+        "value": 2,
+        "reason": null
+      },
+      "win_rate": {
+        "value": "0",
+        "reason": null
+      },
+      "profit_factor": {
+        "value": null,
+        "reason": "no_losing_trades"
+      },
+      "turnover": {
+        "value": "2",
+        "reason": null
+      }
+    }
+  },
+  "derivation": [
+    "Bar 0 entry buys at bar 1's open. Bar 1's entry finds the position open and is ignored (no pyramiding).",
+    "Bar 3's exit sells at bar 4's open; bar 4's exit finds no position and is ignored.",
+    "P&L 0: not a win, so win rate = 0 / 1; no losing trade, so profit factor is undefined."
+  ]
+}

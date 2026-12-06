@@ -1,0 +1,127 @@
+{
+  "golden_version": 1,
+  "id": "open_position_at_end",
+  "description": "A position still open at the last bar is marked to market and reported, not liquidated.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "1",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "111",
+      "low": "100",
+      "close": "110"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "110",
+      "high": "121",
+      "low": "109",
+      "close": "120"
+    }
+  ],
+  "signals": {
+    "entry": [
+      true,
+      false,
+      false
+    ],
+    "exit": [
+      false,
+      false,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "succeeded",
+    "fills": [
+      {
+        "bar": 1,
+        "side": "buy",
+        "price": "100",
+        "quantity": "10",
+        "notional": "1000",
+        "fee": "0",
+        "slippage_cost": "0"
+      }
+    ],
+    "trades": [],
+    "cash": [
+      "1000",
+      "0",
+      "0"
+    ],
+    "position": [
+      "0",
+      "10",
+      "10"
+    ],
+    "equity": [
+      "1000",
+      "1100",
+      "1200"
+    ],
+    "final": {
+      "cash": "0",
+      "quantity": "10",
+      "equity": "1200"
+    },
+    "warnings": [
+      {
+        "code": "open_position_at_end",
+        "bar": 2
+      }
+    ],
+    "metrics": {
+      "total_return": {
+        "value": "0.2",
+        "reason": null
+      },
+      "max_drawdown": {
+        "value": "0",
+        "reason": null
+      },
+      "trade_count": {
+        "value": 0,
+        "reason": null
+      },
+      "fill_count": {
+        "value": 1,
+        "reason": null
+      },
+      "win_rate": {
+        "value": null,
+        "reason": "no_closed_trades"
+      },
+      "profit_factor": {
+        "value": null,
+        "reason": "no_closed_trades"
+      },
+      "turnover": {
+        "value": "1",
+        "reason": null
+      }
+    }
+  },
+  "derivation": [
+    "Buy at bar 1's open 100: quantity 10. Equity: 1000, 10 x 110 = 1100, 10 x 120 = 1200.",
+    "No exit: the position stays open, no forced sale; no closed trade, so win rate and profit factor are undefined."
+  ]
+}

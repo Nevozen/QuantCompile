@@ -1,0 +1,62 @@
+{
+  "golden_version": 1,
+  "id": "missing_bar_stop",
+  "description": "With the stop policy, a missing bar for a pending order rejects the run.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "1",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "stop"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-04T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    }
+  ],
+  "signals": {
+    "entry": [
+      false,
+      true,
+      false
+    ],
+    "exit": [
+      false,
+      false,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "rejected",
+    "error": {
+      "code": "missing_bar",
+      "bar": 2
+    }
+  },
+  "derivation": [
+    "Same data as missing_bar_warn with missing_bar_policy = stop."
+  ]
+}

@@ -9,6 +9,7 @@ proper location in a later phase, with its own tests.
 |---|---|---|---|
 | S0-A paper extraction | `quantcompile_spikes.paper_extraction` | `tests/test_paper_extraction.py` | [S0-A](../docs/spikes/S0-A-paper-extraction.md) |
 | S0-B strategy specification | `quantcompile_spikes.strategy_spec` | `tests/test_strategy_spec.py`, `tests/test_alphaspec_export.py` | [S0-B](../docs/spikes/S0-B-strategy-specification.md) |
+| S0-D engine semantics | `quantcompile_spikes.engine`, `engine-oracle/` | `tests/test_engine_golden.py`, `tests/test_engine_properties.py`, `tests/test_engine_vs_vectorbt.py` | [S0-D](../docs/spikes/S0-D-engine-semantics.md) |
 
 Run all spike tests from the repository root:
 

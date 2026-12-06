@@ -20,3 +20,5 @@ the evidence behind it and its consequences.
 | [0001](0001-mit-outbound-license.md) | MIT outbound license and dependency license policy | Accepted |
 | [0002](0002-pdf-text-extraction.md) | pypdf for PDF text extraction | Accepted |
 | [0003](0003-strategy-specification-contract.md) | QuantCompile-owned strategy specification contract | Accepted |
+| [0004](0004-backtest-engine.md) | Independent deterministic engine for the MVP execution model | Accepted |
+| [0005](0005-bar-data-contract.md) | Bar data contract for engine inputs | Accepted |

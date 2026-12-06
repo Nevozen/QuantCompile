@@ -8,5 +8,5 @@ limits of the evidence and the resulting decision. Code and tests live in [`spik
 | [S0-A](S0-A-paper-extraction.md) | Paper extraction | Complete | [ADR-0002](../adr/0002-pdf-text-extraction.md): pypdf |
 | [S0-B](S0-B-strategy-specification.md) | Strategy specification and AlphaSpec interop | Complete | [ADR-0003](../adr/0003-strategy-specification-contract.md): QuantCompile-owned contract |
 | S0-C | Host-agent workflow (MCP, Codex, Claude) | Pending | |
-| S0-D | Engine semantics against golden fixtures | Pending | |
+| [S0-D](S0-D-engine-semantics.md) | Engine semantics against golden fixtures and a VectorBT oracle | Complete | [ADR-0004](../adr/0004-backtest-engine.md): independent engine; [ADR-0005](../adr/0005-bar-data-contract.md): bar inputs |
 | S0-E | Isolated worker | Pending | |
