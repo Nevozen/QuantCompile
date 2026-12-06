@@ -82,9 +82,10 @@ class AccessPolicy:
 
 
 class LocalAccessMiddleware:
-    def __init__(self, app: ASGIApp, policy: AccessPolicy) -> None:
+    def __init__(self, app: ASGIApp, policy: AccessPolicy, max_body_bytes: int) -> None:
         self.app = app
         self.policy = policy
+        self.max_body_bytes = max_body_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in {"http", "websocket"}:
@@ -149,4 +150,7 @@ class LocalAccessMiddleware:
             and not self.policy.token_matches(headers.get("authorization", ""))
         ):
             return 401, "unauthorized", "open QuantCompile from the link printed at start-up"
+        length = headers.get("content-length", "0")
+        if not length.isdigit() or int(length) > self.max_body_bytes:
+            return 413, "too_large", f"requests are limited to {self.max_body_bytes} bytes"
         return None

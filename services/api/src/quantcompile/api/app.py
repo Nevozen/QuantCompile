@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException
 
 from quantcompile import __version__
 from quantcompile.api import schemas
-from quantcompile.api.routes import jobs, projects, system
+from quantcompile.api.routes import jobs, papers, projects, system
 from quantcompile.api.security import AccessPolicy, LocalAccessMiddleware, error_body
 from quantcompile.errors import AppError
 from quantcompile.workspace import Workspace
@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 API_V1: Final = "/api/v1"
 TITLE: Final = "QuantCompile local API"
+REQUEST_OVERHEAD_BYTES: Final = 1024 * 1024
 _HTTP_CODES: Final = {404: "not_found", 405: "method_not_allowed", 413: "too_large"}
 _ERROR_RESPONSES: Final[dict[int | str, dict[str, Any]]] = {
     status: {"model": schemas.ErrorResponse} for status in (400, 401, 403, 404, 409, 422)
@@ -89,7 +90,7 @@ def _ui_router(ui_dir: Path) -> APIRouter:
 
 def _api_router() -> APIRouter:
     api = APIRouter(prefix=API_V1, responses=_ERROR_RESPONSES)
-    for module in (system, projects, jobs):
+    for module in (system, projects, papers, jobs):
         api.include_router(module.router)
     return api
 
@@ -119,7 +120,11 @@ def create_app(workspace: Workspace, policy: AccessPolicy, ui_dir: Path | None =
         openapi_url=None,
     )
     app.state.workspace = workspace
-    app.add_middleware(LocalAccessMiddleware, policy=policy)
+    app.add_middleware(
+        LocalAccessMiddleware,
+        policy=policy,
+        max_body_bytes=workspace.settings.max_pdf_bytes + REQUEST_OVERHEAD_BYTES,
+    )
     app.add_exception_handler(AppError, _app_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(HTTPException, _http_error)

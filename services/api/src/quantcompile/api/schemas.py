@@ -90,3 +90,60 @@ class Job(Response):
     created_at: datetime
     started_at: datetime | None
     finished_at: datetime | None
+
+
+ExtractionStatus = Literal[
+    "not_started", "queued", "running", "succeeded", "failed", "cancelled", "interrupted"
+]
+
+
+class PaperExtraction(BaseModel):
+    status: ExtractionStatus
+    job_id: str | None
+    error_code: str | None
+    error_message: str | None
+    milestone: str | None
+
+
+class Paper(BaseModel):
+    id: str
+    project_id: str
+    title: str
+    title_source: Literal["filename", "pdf_metadata", "user"]
+    original_filename: str
+    sha256: str
+    size_bytes: int
+    page_count: int | None
+    extractor: str | None
+    needs_ocr: bool
+    extraction: PaperExtraction
+    created_at: datetime
+    updated_at: datetime
+
+
+class PaperList(BaseModel):
+    items: list[Paper]
+
+
+class PaperUpdate(Request):
+    title: str = Field(min_length=1, max_length=500)
+
+
+class PageSummary(Response):
+    number: int
+    label: str | None
+    warnings: list[str]
+    characters: int
+
+
+class PageList(BaseModel):
+    paper_id: str
+    items: list[PageSummary]
+
+
+class Page(Response):
+    paper_id: str
+    number: int
+    label: str | None
+    text: str
+    warnings: list[str]
