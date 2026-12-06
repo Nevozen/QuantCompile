@@ -1,0 +1,1 @@
+"""QuantCompile local application service."""
