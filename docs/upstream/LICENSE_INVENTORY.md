@@ -18,6 +18,29 @@ Policy: [ADR-0001](../adr/0001-mit-outbound-license.md). Upstream review records
 
 None. [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) lists notices once anything is bundled.
 
+## Application dependencies (locked in `uv.lock`, not yet distributed)
+
+Runtime dependencies of `services/api` (`quantcompile-api`) and `packages/contracts`
+(`quantcompile-contracts`). They will be shipped with a release, so their notices must be carried
+into `THIRD_PARTY_NOTICES.md` before the first distributed artifact. Packages already listed below
+under development and spike dependencies are now also application dependencies.
+
+| Package | Version | License | Pulled in by |
+|---|---|---|---|
+| fastapi | 0.165.0 | MIT | quantcompile-api |
+| annotated-doc | 0.0.7 | MIT | fastapi |
+| starlette | 1.10.0 | BSD-3-Clause | fastapi |
+| pydantic | 2.14.4 | MIT | fastapi |
+| uvicorn | 0.55.0 | BSD-3-Clause | quantcompile-api |
+| python-multipart | 0.0.34 | Apache-2.0 | quantcompile-api (form uploads) |
+| sqlalchemy | 2.1.9 | MIT | quantcompile-api |
+| alembic | 1.20.1 | MIT | quantcompile-api |
+| mako | 1.4.3 | MIT | alembic |
+| markupsafe | 3.0.4 | BSD-3-Clause | mako |
+| pypdf | 7.2.0 | BSD-3-Clause | quantcompile-api ([ADR-0002](../adr/0002-pdf-text-extraction.md)) |
+| jsonschema | 4.26.0 | MIT | quantcompile-contracts |
+| httpx2 | 2.16.2 | BSD-3-Clause | dev group (FastAPI test client), mcp |
+
 ## Development and spike dependencies (locked in `uv.lock`, not distributed)
 
 | Package | Version | License | Pulled in by |

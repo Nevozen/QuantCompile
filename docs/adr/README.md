@@ -25,3 +25,4 @@ the evidence behind it and its consequences.
 | [0006](0006-strategy-worker-isolation.md) | Docker-based strategy worker that fails closed | Accepted |
 | [0007](0007-ai-integration.md) | Provider-neutral AI integration through official paths only | Accepted |
 | [0008](0008-local-first-architecture.md) | Local-first process architecture | Accepted |
+| [0009](0009-application-persistence.md) | Application persistence, artifact store and job queue | Accepted |

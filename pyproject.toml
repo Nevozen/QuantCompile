@@ -13,6 +13,9 @@ dev = [
   "ruff==0.17.6",
   "types-jsonschema==4.26.0.20261006",
   "types-reportlab==5.1.0.20261122",
+  "httpx2==2.16.2",
+  "quantcompile-api",
+  "quantcompile-contracts",
   "quantcompile-fixtures",
   "quantcompile-spikes",
 ]
@@ -23,9 +26,11 @@ required-version = ">=0.13.10,<0.14"
 exclude-newer = "2026-11-29T00:00:00Z"
 
 [tool.uv.workspace]
-members = ["fixtures", "spikes"]
+members = ["fixtures", "packages/contracts", "services/api", "spikes"]
 
 [tool.uv.sources]
+quantcompile-api = { workspace = true }
+quantcompile-contracts = { workspace = true }
 quantcompile-fixtures = { workspace = true }
 quantcompile-spikes = { workspace = true }
 
@@ -38,7 +43,7 @@ extend-exclude = ["*.md"]
 select = ["E", "W", "F", "I", "N", "UP", "B", "S", "C4", "SIM", "PT", "PTH", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["quantcompile_fixtures", "quantcompile_spikes"]
+known-first-party = ["quantcompile", "quantcompile_contracts", "quantcompile_fixtures", "quantcompile_spikes"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]
@@ -50,7 +55,7 @@ known-first-party = ["quantcompile_fixtures", "quantcompile_spikes"]
 
 [tool.pytest.ini_options]
 minversion = "9.0"
-testpaths = ["fixtures/tests", "spikes/tests"]
+testpaths = ["fixtures/tests", "packages/contracts/tests", "services/api/tests", "spikes/tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
 xfail_strict = true
 filterwarnings = ["error"]
@@ -59,7 +64,16 @@ filterwarnings = ["error"]
 python_version = "3.13"
 strict = true
 warn_unreachable = true
-files = ["fixtures/src", "fixtures/tests", "spikes/src", "spikes/tests"]
+files = [
+  "fixtures/src",
+  "fixtures/tests",
+  "packages/contracts/src",
+  "packages/contracts/tests",
+  "services/api/src",
+  "services/api/tests",
+  "spikes/src",
+  "spikes/tests",
+]
 
 [[tool.mypy.overrides]]
 module = ["alphaspec", "alphaspec.*"]

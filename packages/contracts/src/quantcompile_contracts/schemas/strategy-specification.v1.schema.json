@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:quantcompile:schema:strategy-specification:1",
+  "title": "QuantCompile strategy specification, schema version 1",
+  "description": "Contract between paper analysis and strategy implementation (ADR-0003). Structural rules live here; reference, warm-up and approval rules are enforced by the semantic validator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "spec_id",
+    "revision",
+    "name",
+    "research_mode",
+    "source",
+    "market",
+    "data_requirements",
+    "parameters",
+    "features",
+    "signals",
+    "execution",
+    "costs",
+    "warmup_bars",
+    "evidence",
+    "assumptions",
+    "missing_inputs",
+    "unsupported_requirements",
+    "approval"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "spec_id": { "$ref": "#/$defs/artifactId" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "description": { "type": "string", "maxLength": 4000 },
+    "research_mode": {
+      "description": "replication: reproduce the paper's method and data, disclosing every deviation. adaptation: deliberately change market, data, parameters or execution.",
+      "enum": ["replication", "adaptation"]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paper_id", "title", "pdf_sha256"],
+      "properties": {
+        "paper_id": { "$ref": "#/$defs/artifactId" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "pdf_sha256": { "$ref": "#/$defs/sha256" },
+        "citation": { "type": "string", "maxLength": 1000 }
+      }
+    },
+    "market": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_class", "symbols", "timeframe", "evidence"],
+      "properties": {
+        "asset_class": { "enum": ["crypto_spot", "equity_spot", "synthetic_spot"] },
+        "symbols": {
+          "description": "Exactly one instrument in schema version 1 (single-asset MVP).",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+        },
+        "venue": { "type": "string", "maxLength": 100 },
+        "timeframe": { "enum": ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"] },
+        "evidence": { "$ref": "#/$defs/localIdList" }
+      }
+    },
+    "data_requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/barField" }
+        }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+      "additionalProperties": { "$ref": "#/$defs/parameter" }
+    },
+    "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } },
+    "signals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry", "exit"],
+      "properties": {
+        "entry": { "$ref": "#/$defs/rule" },
+        "exit": { "$ref": "#/$defs/rule" }
+      }
+    },
+    "execution": {
+      "description": "Schema version 1 supports one execution model: completed-bar signals filled at the next bar's open, long-only, unlevered, no pyramiding, simultaneous entry and exit rejected.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signal_time",
+        "fill_time",
+        "position_mode",
+        "leverage",
+        "pyramiding",
+        "conflict_policy",
+        "sizing",
+        "evidence"
+      ],
+      "properties": {
+        "signal_time": { "const": "bar_close" },
+        "fill_time": { "const": "next_bar_open" },
+        "position_mode": { "const": "long_only" },
+        "leverage": { "const": 1 },
+        "pyramiding": { "const": false },
+        "conflict_policy": { "const": "reject" },
+        "sizing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "fraction_parameter"],
+          "properties": {
+            "mode": { "const": "fraction_of_cash" },
+            "fraction_parameter": { "$ref": "#/$defs/localId" }
+          }
+        },
+        "evidence": { "$ref": "#/$defs/localIdList" }
+      }
+    },
+    "costs": {
+      "description": "Fees are proportional to traded notional on every fill; slippage is adverse and applied to the fill price. Both point at parameters so that origin and evidence are recorded.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fee_bps_parameter", "slippage_bps_parameter"],
+      "properties": {
+        "fee_bps_parameter": { "$ref": "#/$defs/localId" },
+        "slippage_bps_parameter": { "$ref": "#/$defs/localId" }
+      }
+    },
+    "warmup_bars": { "type": "integer", "minimum": 0 },
+    "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+    "assumptions": { "type": "array", "items": { "$ref": "#/$defs/assumption" } },
+    "missing_inputs": { "type": "array", "items": { "$ref": "#/$defs/missingInput" } },
+    "unsupported_requirements": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/unsupportedRequirement" }
+    },
+    "approval": { "$ref": "#/$defs/approval" }
+  },
+  "$defs": {
+    "localId": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+    "localIdList": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/localId" }
+    },
+    "artifactId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_./-]{0,127}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "barField": { "enum": ["open", "high", "low", "close", "volume"] },
+    "origin": {
+      "description": "paper_stated: the paper says so (evidence required). inferred: an interpretation of the paper. user_assumption: a value the paper does not give, chosen by the user (assumption required). unknown: not known; value must be null and the specification cannot be approved.",
+      "enum": ["paper_stated", "inferred", "user_assumption", "unknown"]
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "value", "origin", "evidence"],
+      "properties": {
+        "type": { "enum": ["integer", "number", "boolean"] },
+        "value": { "type": ["integer", "number", "boolean", "null"] },
+        "origin": { "$ref": "#/$defs/origin" },
+        "evidence": { "$ref": "#/$defs/localIdList" },
+        "assumption": { "$ref": "#/$defs/localId" },
+        "unit": { "enum": ["bars", "fraction", "bps", "count", "price", "ratio"] },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "description": { "type": "string", "maxLength": 1000 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "origin": { "const": "unknown" } } },
+          "then": { "properties": { "value": { "type": "null" } } },
+          "else": { "properties": { "value": { "not": { "type": "null" } } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "integer" } } },
+          "then": { "properties": { "value": { "type": ["integer", "null"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "number" } } },
+          "then": { "properties": { "value": { "type": ["number", "null"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "boolean" } } },
+          "then": { "properties": { "value": { "type": ["boolean", "null"] } } }
+        },
+        {
+          "if": { "properties": { "origin": { "enum": ["paper_stated", "inferred"] } } },
+          "then": { "properties": { "evidence": { "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "origin": { "const": "user_assumption" } } },
+          "then": { "required": ["assumption"] }
+        }
+      ]
+    },
+    "inputRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["offset_bars"],
+      "properties": {
+        "field": { "$ref": "#/$defs/barField" },
+        "feature": { "$ref": "#/$defs/localId" },
+        "offset_bars": {
+          "description": "0 is the most recent completed bar and k > 0 is k bars earlier. Negative offsets would read future bars and are invalid.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      },
+      "oneOf": [{ "required": ["field"] }, { "required": ["feature"] }]
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "description", "inputs", "parameters", "evidence"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "kind": {
+          "enum": [
+            "simple_moving_average",
+            "exponential_moving_average",
+            "rolling_max",
+            "rolling_min",
+            "rate_of_change",
+            "custom"
+          ]
+        },
+        "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "inputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/inputRef" } },
+        "parameters": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+          "additionalProperties": { "$ref": "#/$defs/localId" }
+        },
+        "evidence": { "$ref": "#/$defs/localIdList" }
+      }
+    },
+    "operand": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "feature": { "$ref": "#/$defs/localId" },
+        "field": { "$ref": "#/$defs/barField" },
+        "parameter": { "$ref": "#/$defs/localId" },
+        "constant": { "type": "number" }
+      }
+    },
+    "condition": {
+      "description": "Optional machine-readable form of a rule. crosses_above(a, b) holds at bar t when a(t) > b(t) and a(t-1) <= b(t-1); crosses_below mirrors it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operator", "left", "right"],
+      "properties": {
+        "operator": { "enum": ["crosses_above", "crosses_below", "greater_than", "less_than"] },
+        "left": { "$ref": "#/$defs/operand" },
+        "right": { "$ref": "#/$defs/operand" }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "uses", "evidence"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "uses": { "allOf": [{ "$ref": "#/$defs/localIdList" }, { "minItems": 1 }] },
+        "evidence": { "$ref": "#/$defs/localIdList" },
+        "condition": { "$ref": "#/$defs/condition" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "page", "excerpt", "confidence"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "page": { "description": "1-based PDF page index.", "type": "integer", "minimum": 1 },
+        "page_label": {
+          "description": "Printed page label when the PDF defines one.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "section": { "type": "string", "maxLength": 200 },
+        "excerpt": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "confidence": { "enum": ["high", "medium", "low"] }
+      }
+    },
+    "assumption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description", "status", "blocking"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "status": { "enum": ["pending_review", "approved", "rejected"] },
+        "blocking": { "type": "boolean" },
+        "rationale": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "missingInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description", "blocking", "evidence", "resolved_by"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "blocking": { "type": "boolean" },
+        "evidence": { "$ref": "#/$defs/localIdList" },
+        "resolved_by": { "$ref": "#/$defs/localIdList" },
+        "resolution": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "unsupportedRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description", "evidence"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "evidence": { "$ref": "#/$defs/localIdList" }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["draft", "needs_review", "approved", "rejected"] },
+        "approved_by": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "approved_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+        "content_sha256": { "$ref": "#/$defs/sha256" }
+      },
+      "if": { "properties": { "status": { "const": "approved" } } },
+      "then": { "required": ["approved_by", "approved_at", "content_sha256"] }
+    }
+  }
+}
