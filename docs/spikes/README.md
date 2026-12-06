@@ -9,4 +9,4 @@ limits of the evidence and the resulting decision. Code and tests live in [`spik
 | [S0-B](S0-B-strategy-specification.md) | Strategy specification and AlphaSpec interop | Complete | [ADR-0003](../adr/0003-strategy-specification-contract.md): QuantCompile-owned contract |
 | S0-C | Host-agent workflow (MCP, Codex, Claude) | Pending | |
 | [S0-D](S0-D-engine-semantics.md) | Engine semantics against golden fixtures and a VectorBT oracle | Complete | [ADR-0004](../adr/0004-backtest-engine.md): independent engine; [ADR-0005](../adr/0005-bar-data-contract.md): bar inputs |
-| S0-E | Isolated worker | Pending | |
+| [S0-E](S0-E-worker-isolation.md) | Isolated strategy worker | Complete | [ADR-0006](../adr/0006-strategy-worker-isolation.md): Docker worker that fails closed |
