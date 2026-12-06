@@ -16,8 +16,8 @@ import uvicorn
 from quantcompile import __version__
 from quantcompile.api.app import create_app, openapi_document
 from quantcompile.api.security import AccessPolicy, new_launch_token
+from quantcompile.application.bootstrap import open_application
 from quantcompile.config import DEFAULT_PORT, Settings, default_data_dir
-from quantcompile.workspace import Workspace
 
 _SOURCE_UI_DIR = Path(__file__).resolve().parents[4] / "apps" / "web" / "dist"
 
@@ -64,7 +64,7 @@ def _serve(args: argparse.Namespace) -> int:
     policy = AccessPolicy.for_local(
         token=token, host=settings.host, port=settings.port, extra_origins=args.dev_ui_origin
     )
-    workspace = Workspace.open(settings)
+    workspace = open_application(settings)
     try:
         app = create_app(workspace, policy, ui_dir=ui_dir)
         origin = (args.dev_ui_origin or [f"http://{settings.host}:{settings.port}"])[0]

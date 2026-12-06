@@ -624,7 +624,7 @@ Implement one milestone at a time. Do not start later-phase features before the 
 
 - [x] Implement local app shell, project navigation, settings and project CRUD.
 - [ ] Add SQLite migrations, artifact storage and persistent jobs.
-- [ ] Add PDF import, hashing, extraction, source-page viewer and error handling; use the Phase 0 paper extraction decision and test English PDFs explicitly.
+- [x] Add PDF import, hashing, extraction, source-page viewer and error handling; use the Phase 0 paper extraction decision and test English PDFs explicitly.
 - [ ] Add manual analysis and specification editor with typed contracts and versioning.
 - [ ] Implement sample project and empty/error/loading states.
 

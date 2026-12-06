@@ -8,10 +8,11 @@ from fastapi.testclient import TestClient
 
 from quantcompile.api.app import create_app
 from quantcompile.api.security import AccessPolicy
+from quantcompile.application.bootstrap import open_application
 from quantcompile.config import Settings
 from quantcompile.workspace import Workspace
 
-TOKEN = "test-launch-token"  # noqa: S105 - fixed token for tests only
+TOKEN = "test-launch-token"
 BASE_URL = "http://127.0.0.1:8765"
 DEV_ORIGIN = "http://localhost:5173"
 
@@ -23,7 +24,7 @@ def settings(tmp_path: Path) -> Settings:
 
 @pytest.fixture
 def workspace(settings: Settings) -> Iterator[Workspace]:
-    opened = Workspace.open(settings)
+    opened = open_application(settings)
     try:
         yield opened
     finally:

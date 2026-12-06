@@ -1,0 +1,24 @@
+"""Opens the workspace with every job handler registered and stale artifacts reconciled."""
+
+from __future__ import annotations
+
+import logging
+
+from quantcompile.application import papers
+from quantcompile.config import Settings
+from quantcompile.workspace import Workspace
+
+logger = logging.getLogger(__name__)
+
+
+def open_application(settings: Settings) -> Workspace:
+    workspace = Workspace.open(settings)
+    workspace.jobs.register(papers.EXTRACT_JOB, papers.extraction_handler(workspace))
+    with workspace.sessions() as session:
+        referenced = papers.referenced_artifacts(session)
+    removed = workspace.artifacts.reconcile(referenced)
+    if removed:
+        logger.info("removed %d unreferenced artifact(s)", len(removed))
+    for leftover in settings.scratch_dir.glob("extract-*.json"):
+        leftover.unlink(missing_ok=True)
+    return workspace

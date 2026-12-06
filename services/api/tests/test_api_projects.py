@@ -4,6 +4,8 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
+from quantcompile.persistence.database import head_revision
+
 
 def _create(client: TestClient, name: str, description: str = "") -> dict[str, Any]:
     response = client.post("/api/v1/projects", json={"name": name, "description": description})
@@ -68,7 +70,7 @@ def test_invalid_project_requests_are_explained(client: TestClient) -> None:
 def test_settings_report_storage_and_limits(client: TestClient) -> None:
     settings = client.get("/api/v1/settings").json()
     assert settings["telemetry"] == "off"
-    assert settings["schema_revision"] == "0001"
+    assert settings["schema_revision"] == head_revision()
     assert settings["data_dir"]
     assert settings["limits"]["max_pdf_pages"] == 1000
 
