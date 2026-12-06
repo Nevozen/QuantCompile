@@ -23,3 +23,5 @@ the evidence behind it and its consequences.
 | [0004](0004-backtest-engine.md) | Independent deterministic engine for the MVP execution model | Accepted |
 | [0005](0005-bar-data-contract.md) | Bar data contract for engine inputs | Accepted |
 | [0006](0006-strategy-worker-isolation.md) | Docker-based strategy worker that fails closed | Accepted |
+| [0007](0007-ai-integration.md) | Provider-neutral AI integration through official paths only | Accepted |
+| [0008](0008-local-first-architecture.md) | Local-first process architecture | Accepted |
