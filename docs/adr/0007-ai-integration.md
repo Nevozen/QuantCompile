@@ -8,8 +8,8 @@
 ## Context
 
 QuantCompile must work without any AI provider, support users' own Codex and Claude access through
-provider-approved authentication, and never extract or proxy credentials. S0-C verified protocols
-and documentation, but real model inference could not run on the evaluation machine.
+provider-approved authentication, and never extract or proxy credentials. S0-C verified the Codex paths
+end to end on Windows and the Claude requirements from documentation only.
 
 ## Decision
 
@@ -37,8 +37,8 @@ Verification status on 2026-12-06:
 |---|---|
 | MCP server with the official SDK client | Verified (tests in CI) |
 | Codex app-server: initialize, account read, thread and turn start, events, interrupt | Verified on Windows |
-| Codex app-server: model reply and approval round trip | Pending: inference endpoint unreachable on the test machine |
-| Codex starting the QuantCompile MCP server | Verified (`ready`); model-initiated tool call pending |
+| Codex app-server: model reply and approval round trip | Verified on Windows (approval request declined, command not run) |
+| Codex calling a QuantCompile MCP tool | Verified; non-interactive `exec` needs `default_tools_approval_mode` for the server |
 | Claude Agent SDK with API key | Pending: not authorized, no key |
 | Claude Code with the QuantCompile MCP server | Pending: not authorized |
 | Python to Node sidecar supervision | Verified (tests in CI) |

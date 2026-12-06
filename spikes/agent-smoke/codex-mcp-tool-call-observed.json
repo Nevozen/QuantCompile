@@ -1,0 +1,22 @@
+{
+  "without_preapproval": {
+    "mcp_tool_calls": [
+      {
+        "server": "quantcompile",
+        "tool": "get_project_context",
+        "status": "failed"
+      }
+    ],
+    "final_message": "No paper title was returned. The tool requires approval, which is disabled in this session."
+  },
+  "with_default_tools_approval_mode_approve": {
+    "mcp_tool_calls": [
+      {
+        "server": "quantcompile",
+        "tool": "get_project_context",
+        "status": "completed"
+      }
+    ],
+    "final_message": "Two Moving Averages on a Synthetic Daily Series"
+  }
+}
