@@ -54,6 +54,26 @@ describe("projects", () => {
     expect(await screen.findByRole("heading", { name: "Momentum study" })).toBeInTheDocument();
   });
 
+  it("creates the example project from the empty state", async () => {
+    const user = userEvent.setup();
+    const example = { ...project, id: "ex1", name: "Example: synthetic SMA crossover" };
+    const calls = mockApi({
+      "GET /api/v1/projects": () => list([]),
+      "POST /api/v1/projects/sample": () => json(example, 201),
+      "GET /api/v1/projects/ex1": () => json(example),
+      "GET /api/v1/projects/ex1/papers": () => json({ items: [] }),
+      "GET /api/v1/projects/ex1/specifications": () => json({ items: [] }),
+    });
+    const { router } = renderApp("/");
+    await screen.findByText("No projects yet");
+    await user.click(screen.getAllByRole("button", { name: /open the example project/i })[0]!);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/ex1"));
+    expect(calls.some((request) => request.url.endsWith("/projects/sample"))).toBe(true);
+    expect(
+      await screen.findByRole("heading", { name: "Example: synthetic SMA crossover" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows API errors with a retry action", async () => {
     mockApi({
       "GET /api/v1/projects": () =>

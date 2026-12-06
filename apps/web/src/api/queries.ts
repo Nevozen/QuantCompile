@@ -78,3 +78,13 @@ export function useDeleteProject(id: string) {
     },
   });
 }
+
+export function useCreateSampleProject() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiRequest<Project>("/projects/sample", { method: "POST" }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["projects"] });
+    },
+  });
+}

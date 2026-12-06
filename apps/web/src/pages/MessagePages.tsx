@@ -1,7 +1,7 @@
 import { KeyRound } from "lucide-react";
-import { Link } from "react-router";
+import { Link, useRouteError } from "react-router";
 
-import { EmptyState } from "../components/states";
+import { EmptyState, ErrorState } from "../components/states";
 
 export function MissingTokenPage() {
   return (
@@ -24,5 +24,19 @@ export function NotFoundPage() {
     <EmptyState title="Page not found" action={<Link to="/">Back to projects</Link>}>
       The page you opened does not exist.
     </EmptyState>
+  );
+}
+
+/** Shown when a page fails to render; the rest of the application keeps working. */
+export function RouteErrorPage() {
+  const error = useRouteError();
+  console.error(error);
+  return (
+    <div className="space-y-4">
+      <ErrorState error={error} />
+      <Link className="text-sm underline" to="/">
+        Back to projects
+      </Link>
+    </div>
   );
 }
