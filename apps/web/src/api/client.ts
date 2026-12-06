@@ -90,3 +90,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
+
+export type Paper = Schemas["Paper"];
+export type PaperList = Schemas["PaperList"];
+export type PageList = Schemas["PageList"];
+export type Page = Schemas["Page"];
+export type ExtractionStatus = Paper["extraction"]["status"];

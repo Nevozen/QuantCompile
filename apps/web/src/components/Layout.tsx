@@ -1,4 +1,4 @@
-import { FlaskConical, FolderOpen, LayoutDashboard, Settings } from "lucide-react";
+import { FileText, FlaskConical, FolderOpen, LayoutDashboard, Settings } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { NavLink, Outlet, useMatch } from "react-router";
 
@@ -13,6 +13,7 @@ interface NavItem {
 
 export const projectSections: { path: string; label: string; icon: NavItem["icon"] }[] = [
   { path: "", label: "Overview", icon: LayoutDashboard },
+  { path: "papers", label: "Papers", icon: FileText },
 ];
 
 function NavEntry({ item }: { item: NavItem }) {
