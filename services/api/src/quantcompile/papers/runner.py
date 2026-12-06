@@ -49,7 +49,10 @@ def run_worker(
 
     The process is killed when ``timeout`` seconds pass or ``cancel_event`` is set.
     """
-    creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    if sys.platform == "win32":
+        creationflags = subprocess.CREATE_NO_WINDOW
+    else:
+        creationflags = 0
     with tempfile.TemporaryFile(dir=cwd) as stderr:
         process = subprocess.Popen(  # noqa: S603 - fixed interpreter and arguments, no shell
             list(command),
