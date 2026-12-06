@@ -45,6 +45,8 @@ known-first-party = ["quantcompile_fixtures", "quantcompile_spikes"]
 "spikes/src/quantcompile_spikes/isolation.py" = ["S108", "S603", "S607"]
 "spikes/tests/test_isolation.py" = ["S603", "S607"]
 "spikes/isolation-probes/**" = ["S108", "S603"]
+"spikes/agent-smoke/**" = ["S101", "S603"]
+"spikes/tests/test_node_sidecar.py" = ["S603"]
 
 [tool.pytest.ini_options]
 minversion = "9.0"
