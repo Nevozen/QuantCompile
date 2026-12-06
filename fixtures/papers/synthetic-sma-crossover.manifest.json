@@ -1,0 +1,74 @@
+{
+  "manifest_version": 1,
+  "paper_id": "synthetic/sma-crossover-paper/v1",
+  "title": "Two Moving Averages on a Synthetic Daily Series",
+  "synthetic": true,
+  "provenance": "Written for QuantCompile fixtures; not a real study and contains no results.",
+  "license": "MIT (QuantCompile repository license)",
+  "file": "synthetic-sma-crossover.pdf",
+  "bytes": 8178,
+  "sha256": "f46f42dd527a9041e3b9a5d1d9b6409c90b2cf7dc375009edda93e70e59f78c4",
+  "pages": 3,
+  "page_labels": [
+    "12",
+    "13",
+    "14"
+  ],
+  "fonts": "PDF standard 14 fonts (not embedded)",
+  "generator": {
+    "name": "quantcompile_fixtures.paper",
+    "version": 1,
+    "renderer": "reportlab",
+    "renderer_version": "5.1.2"
+  },
+  "anchors": [
+    {
+      "id": "data",
+      "page": 2,
+      "page_label": "13",
+      "text": "The rule is applied to daily bars of a fictitious asset, SYN/USD, from 1 January 2020 to 31 December 2021. Each bar has open, high, low, close and volume fields. Timestamps are in UTC and mark the start of each bar, and the series trades on every calendar day."
+    },
+    {
+      "id": "sma_definition",
+      "page": 2,
+      "page_label": "13",
+      "text": "SMA(n, t) = (C(t) + C(t-1) + ... + C(t-n+1)) / n        (1)"
+    },
+    {
+      "id": "windows",
+      "page": 2,
+      "page_label": "13",
+      "text": "The fast average uses n = 20 days and the slow average uses n = 50 days."
+    },
+    {
+      "id": "entry_rule",
+      "page": 2,
+      "page_label": "13",
+      "text": "Entry: when SMA(20, t) is strictly above SMA(50, t) on day t after being below or equal to it on day t-1, the strategy buys at the open of day t+1."
+    },
+    {
+      "id": "exit_rule",
+      "page": 2,
+      "page_label": "13",
+      "text": "Exit: when SMA(20, t) is strictly below SMA(50, t) on day t after being above or equal to it on day t-1, the strategy sells its entire position at the open of day t+1."
+    },
+    {
+      "id": "position_rule",
+      "page": 2,
+      "page_label": "13",
+      "text": "The strategy is either fully invested or flat. It never sells short, never uses leverage and never adds to an open position. Signals are computed only after the daily bar has closed."
+    },
+    {
+      "id": "protocol",
+      "page": 3,
+      "page_label": "14",
+      "text": "The rule is developed on calendar year 2020. Calendar year 2021 is held out and evaluated once, after the rule is frozen. The benchmark is a buy-and-hold position in SYN/USD over the same period."
+    },
+    {
+      "id": "unspecified",
+      "page": 3,
+      "page_label": "14",
+      "text": "This document does not state transaction costs, slippage, initial capital or how trades are filled when a bar is missing. It reports no performance figures."
+    }
+  ]
+}

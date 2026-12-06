@@ -10,7 +10,10 @@ distributed under the repository's MIT license.
 |---|---|
 | `datasets/synthetic/syn-usd-1d.csv` | 731 daily OHLCV bars (2020-01-01 to 2021-12-31, UTC, bar-open timestamps, continuous 24x7 calendar) for a fictitious `SYN/USD` pair with alternating trend regimes. |
 | `datasets/synthetic/syn-usd-1d.manifest.json` | Provenance manifest: generator name/version, PRNG, every parameter, row count, timestamp convention and SHA-256 of the CSV. |
-| `src/quantcompile_fixtures/` | The generator (`ohlcv.py`), dataset registry (`catalog.py`) and the `qc-fixtures` command. |
+| `papers/synthetic-sma-crossover.pdf` | Three-page synthetic paper describing a 20/50-day SMA crossover. Printed page labels 12 to 14. It deliberately omits costs, slippage, initial capital and missing-bar fills, and reports no results. |
+| `papers/synthetic-sma-crossover.manifest.json` | SHA-256, page labels, renderer version and the anchored statements with their pages. |
+| `specifications/synthetic-sma-crossover.spec.json` | Hand-written sample specification drafted from the paper; status `needs_review` with pending cost assumptions. Not generated; tests check it against the paper and the draft schema. |
+| `src/quantcompile_fixtures/` | Generators (`ohlcv.py`, `paper.py`), the fixture registry (`catalog.py`) and the `qc-fixtures` command. |
 
 ## Determinism
 
@@ -20,6 +23,10 @@ distributed under the repository's MIT license.
   rather than `random`, whose derived methods are not guaranteed stable across Python versions.
 - `.gitattributes` forces LF line endings, so the committed bytes, and therefore the
   SHA-256 in each manifest, are identical on Windows, Linux and macOS checkouts.
+- The paper PDF uses reportlab's invariant mode (fixed dates and document ID), the PDF standard
+  fonts and uncompressed content streams. Its bytes depend on the locked reportlab version; a
+  reportlab upgrade requires regenerating the PDF and updating `pdf_sha256` in the sample
+  specification.
 
 ## Commands
 

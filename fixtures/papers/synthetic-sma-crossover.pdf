@@ -1,0 +1,234 @@
+%PDF-1.3
+%“Œ‹ž ReportLab Generated PDF document (opensource)
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R /F3 4 0 R /F4 6 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F3 /Subtype /Type1 /Type /Font
+>>
+endobj
+5 0 obj
+<<
+/Contents 12 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 11 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+6 0 obj
+<<
+/BaseFont /Courier /Encoding /WinAnsiEncoding /Name /F4 /Subtype /Type1 /Type /Font
+>>
+endobj
+7 0 obj
+<<
+/Contents 13 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 11 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+8 0 obj
+<<
+/Contents 14 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 11 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+9 0 obj
+<<
+/PageLabels 15 0 R /PageMode /UseNone /Pages 11 0 R /Type /Catalog
+>>
+endobj
+10 0 obj
+<<
+/Author (QuantCompile Fixtures) /CreationDate (D:20000101000000+00'00') /Creator (quantcompile_fixtures.paper 1) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (Synthetic research fixture for paper-to-strategy tooling; not a real study) /Title (Two Moving Averages on a Synthetic Daily Series) /Trapped /False
+>>
+endobj
+11 0 obj
+<<
+/Count 3 /Kids [ 5 0 R 7 0 R 8 0 R ] /Type /Pages
+>>
+endobj
+12 0 obj
+<<
+/Length 2144
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+BT /F2 8 Tf 9.6 TL ET
+BT 1 0 0 1 72 793.8898 Tm (QuantCompile synthetic research fixture - not a real study) Tj T* ET
+BT /F1 9 Tf 10.8 TL ET
+BT 1 0 0 1 292.6338 40 Tm (12) Tj T* ET
+BT /F3 17 Tf 20.4 TL ET
+BT 1 0 0 1 72 734.9398 Tm (Two Moving Averages on a Synthetic Daily Series) Tj T* ET
+BT /F1 12 Tf 14.4 TL ET
+BT 1 0 0 1 72 712.7398 Tm (A reproducibility fixture for paper-to-strategy tooling) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 72 689.2398 Tm (QuantCompile Fixtures - December 2026) Tj T* ET
+BT /F2 9.5 Tf 11.4 TL ET
+BT 1 0 0 1 72 662.4148 Tm (This document is synthetic. It was written to test paper ingestion, evidence linking and strategy) Tj T* ET
+BT /F2 9.5 Tf 11.4 TL ET
+BT 1 0 0 1 72 649.5898 Tm (specification. It is not a real study and reports no empirical results.) Tj T* ET
+BT /F3 12 Tf 14.4 TL ET
+BT 1 0 0 1 72 615.3898 Tm (Abstract) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 593.2148 Tm (We describe a long-only trend-following rule that compares a 20-day and a 50-day simple) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 579.0398 Tm (moving average of daily closing prices. The rule is stated precisely enough to implement.) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 564.8648 Tm (Transaction costs, slippage and initial capital are deliberately left unspecified so that tools must) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 550.6898 Tm (report them as missing inputs rather than inventing values.) Tj T* ET
+BT /F3 12 Tf 14.4 TL ET
+BT 1 0 0 1 72 516.4898 Tm (1 Introduction) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 494.3148 Tm (Moving-average crossover rules are among the simplest trend-following methods. A rule of this) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 480.1398 Tm (kind buys when a short-window average of prices rises above a long-window average and sells) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 465.9648 Tm (when it falls back below. The sections that follow define the data, the averages, the trading rules) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 451.7898 Tm (and the evaluation protocol.) Tj T* ET
+ 
+endstream
+endobj
+13 0 obj
+<<
+/Length 2276
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+BT /F2 8 Tf 9.6 TL ET
+BT 1 0 0 1 72 793.8898 Tm (QuantCompile synthetic research fixture - not a real study) Tj T* ET
+BT /F1 9 Tf 10.8 TL ET
+BT 1 0 0 1 292.6338 40 Tm (13) Tj T* ET
+BT /F3 12 Tf 14.4 TL ET
+BT 1 0 0 1 72 741.6898 Tm (2 Data) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 719.5148 Tm (The rule is applied to daily bars of a fictitious asset, SYN/USD, from 1 January 2020 to 31) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 705.3398 Tm (December 2021. Each bar has open, high, low, close and volume fields. Timestamps are in UTC) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 691.1648 Tm (and mark the start of each bar, and the series trades on every calendar day.) Tj T* ET
+BT /F3 12 Tf 14.4 TL ET
+BT 1 0 0 1 72 656.9648 Tm (3 Method) Tj T* ET
+BT /F3 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 630.7898 Tm (3.1 Moving averages) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 608.6148 Tm (For a window of n days, the simple moving average of closing prices C at day t is) Tj T* ET
+BT /F4 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 96 586.4398 Tm (SMA\(n, t\) = \(C\(t\) + C\(t-1\) + ... + C\(t-n+1\)\) / n        \(1\)) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 564.2648 Tm (The fast average uses n = 20 days and the slow average uses n = 50 days.) Tj T* ET
+BT /F3 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 538.0898 Tm (3.2 Trading rules) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 515.9148 Tm (Entry: when SMA\(20, t\) is strictly above SMA\(50, t\) on day t after being below or equal to it on) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 501.7398 Tm (day t-1, the strategy buys at the open of day t+1.) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 479.5648 Tm (Exit: when SMA\(20, t\) is strictly below SMA\(50, t\) on day t after being above or equal to it on day) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 465.3898 Tm (t-1, the strategy sells its entire position at the open of day t+1.) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 443.2148 Tm (The strategy is either fully invested or flat. It never sells short, never uses leverage and never) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 429.0398 Tm (adds to an open position. Signals are computed only after the daily bar has closed.) Tj T* ET
+ 
+endstream
+endobj
+14 0 obj
+<<
+/Length 1240
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+BT /F2 8 Tf 9.6 TL ET
+BT 1 0 0 1 72 793.8898 Tm (QuantCompile synthetic research fixture - not a real study) Tj T* ET
+BT /F1 9 Tf 10.8 TL ET
+BT 1 0 0 1 292.6338 40 Tm (14) Tj T* ET
+BT /F3 12 Tf 14.4 TL ET
+BT 1 0 0 1 72 741.6898 Tm (4 Evaluation protocol) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 719.5148 Tm (The rule is developed on calendar year 2020. Calendar year 2021 is held out and evaluated) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 705.3398 Tm (once, after the rule is frozen. The benchmark is a buy-and-hold position in SYN/USD over the) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 691.1648 Tm (same period.) Tj T* ET
+BT /F3 12 Tf 14.4 TL ET
+BT 1 0 0 1 72 656.9648 Tm (5 Details not specified) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 634.7898 Tm (This document does not state transaction costs, slippage, initial capital or how trades are filled) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 620.6148 Tm (when a bar is missing. It reports no performance figures.) Tj T* ET
+BT /F3 12 Tf 14.4 TL ET
+BT 1 0 0 1 72 586.4148 Tm (References) Tj T* ET
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 72 564.2398 Tm (None. The asset, data and rule are synthetic.) Tj T* ET
+ 
+endstream
+endobj
+15 0 obj
+<<
+/Nums [ 0 16 0 R ]
+>>
+endobj
+16 0 obj
+<<
+/S /D /St 12
+>>
+endobj
+xref
+0 17
+0000000000 65535 f 
+0000000061 00000 n 
+0000000122 00000 n 
+0000000229 00000 n 
+0000000344 00000 n 
+0000000456 00000 n 
+0000000661 00000 n 
+0000000766 00000 n 
+0000000971 00000 n 
+0000001176 00000 n 
+0000001264 00000 n 
+0000001660 00000 n 
+0000001732 00000 n 
+0000003928 00000 n 
+0000006256 00000 n 
+0000007548 00000 n 
+0000007589 00000 n 
+trailer
+<<
+/ID 
+[<9dd088fd9bc9b9787f2d33a98c9d5400><9dd088fd9bc9b9787f2d33a98c9d5400>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 10 0 R
+/Root 9 0 R
+/Size 17
+>>
+startxref
+7624
+%%EOF

@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from quantcompile_fixtures.catalog import SYN_USD_1D, SYNTHETIC_DATASETS
+from quantcompile_fixtures.catalog import SYN_USD_1D, SYNTHETIC_DATASETS, SYNTHETIC_PAPERS
 from quantcompile_fixtures.cli import find_stale_fixtures, main, write_fixtures
 from quantcompile_fixtures.ohlcv import (
     CSV_COLUMNS,
@@ -24,7 +24,7 @@ from quantcompile_fixtures.ohlcv import (
     render_csv,
     render_dataset,
 )
-from quantcompile_fixtures.paths import SYNTHETIC_DATASETS_DIR
+from quantcompile_fixtures.paths import FIXTURES_ROOT, SYNTHETIC_DATASETS_DIR
 
 COMMITTED_CSV = SYNTHETIC_DATASETS_DIR / SYN_USD_1D.csv_filename
 COMMITTED_MANIFEST = SYNTHETIC_DATASETS_DIR / SYN_USD_1D.manifest_filename
@@ -67,7 +67,7 @@ def test_seed_changes_the_generated_prices() -> None:
 
 
 def test_committed_fixtures_match_the_generator() -> None:
-    assert find_stale_fixtures(SYNTHETIC_DATASETS_DIR) == []
+    assert find_stale_fixtures(FIXTURES_ROOT) == []
 
 
 def test_manifest_describes_the_committed_csv() -> None:
@@ -117,19 +117,21 @@ def test_fixture_produces_repeated_moving_average_crossovers() -> None:
 
 def test_write_then_check_round_trip(tmp_path: Path) -> None:
     written = write_fixtures(tmp_path)
-    assert {path.name for path in written} == {
-        SYN_USD_1D.csv_filename,
-        SYN_USD_1D.manifest_filename,
-    }
+    dataset_dir = tmp_path / "datasets" / "synthetic"
+    assert {
+        dataset_dir / SYN_USD_1D.csv_filename,
+        dataset_dir / SYN_USD_1D.manifest_filename,
+    } <= set(written)
     assert find_stale_fixtures(tmp_path) == []
 
-    target = tmp_path / SYN_USD_1D.csv_filename
+    target = dataset_dir / SYN_USD_1D.csv_filename
     target.write_bytes(target.read_bytes().replace(b"\n", b"\r\n"))
     assert find_stale_fixtures(tmp_path) == [target]
 
 
 def test_missing_fixtures_are_reported(tmp_path: Path) -> None:
-    assert len(find_stale_fixtures(tmp_path)) == 2 * len(SYNTHETIC_DATASETS)
+    expected = 2 * (len(SYNTHETIC_DATASETS) + len(SYNTHETIC_PAPERS))
+    assert len(find_stale_fixtures(tmp_path)) == expected
 
 
 def test_cli_check_accepts_the_committed_fixtures(capsys: pytest.CaptureFixture[str]) -> None:

@@ -7,7 +7,9 @@ the evidence behind it and its consequences.
 
 1. Copy [`0000-template.md`](0000-template.md) to `NNNN-short-title.md` using the next number.
 2. Open it as `proposed` in the pull request that contains its evidence.
-3. Mark it `accepted` only when the evidence it cites exists in the repository.
+3. Mark it `accepted` only when the evidence it cites exists in the repository. Record who
+   decided: decisions taken by a coding agent under the standing authorization in AGENTS.md
+   say so, and the maintainer can overturn any of them with a new ADR.
 4. Do not rewrite an accepted decision. Record a change of direction in a new ADR and mark the
    old one `superseded by ADR-NNNN`.
 
@@ -16,3 +18,5 @@ the evidence behind it and its consequences.
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-mit-outbound-license.md) | MIT outbound license and dependency license policy | Accepted |
+| [0002](0002-pdf-text-extraction.md) | pypdf for PDF text extraction | Accepted |
+| [0003](0003-strategy-specification-contract.md) | QuantCompile-owned strategy specification contract | Accepted |

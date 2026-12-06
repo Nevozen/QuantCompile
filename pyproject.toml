@@ -11,7 +11,10 @@ dev = [
   "mypy==2.4.1",
   "pytest==9.2.0",
   "ruff==0.17.6",
+  "types-jsonschema==4.26.0.20261006",
+  "types-reportlab==5.1.0.20261122",
   "quantcompile-fixtures",
+  "quantcompile-spikes",
 ]
 
 [tool.uv]
@@ -20,10 +23,11 @@ required-version = ">=0.13.10,<0.14"
 exclude-newer = "2026-11-29T00:00:00Z"
 
 [tool.uv.workspace]
-members = ["fixtures"]
+members = ["fixtures", "spikes"]
 
 [tool.uv.sources]
 quantcompile-fixtures = { workspace = true }
+quantcompile-spikes = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -34,14 +38,14 @@ extend-exclude = ["*.md"]
 select = ["E", "W", "F", "I", "N", "UP", "B", "S", "C4", "SIM", "PT", "PTH", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["quantcompile_fixtures"]
+known-first-party = ["quantcompile_fixtures", "quantcompile_spikes"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]
 
 [tool.pytest.ini_options]
 minversion = "9.0"
-testpaths = ["fixtures/tests"]
+testpaths = ["fixtures/tests", "spikes/tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
 xfail_strict = true
 filterwarnings = ["error"]
@@ -50,4 +54,8 @@ filterwarnings = ["error"]
 python_version = "3.13"
 strict = true
 warn_unreachable = true
-files = ["fixtures/src", "fixtures/tests"]
+files = ["fixtures/src", "fixtures/tests", "spikes/src", "spikes/tests"]
+
+[[tool.mypy.overrides]]
+module = ["alphaspec", "alphaspec.*"]
+ignore_missing_imports = true

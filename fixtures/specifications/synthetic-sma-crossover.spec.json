@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "spec_id": "synthetic/sma-crossover-spec",
+  "revision": 1,
+  "name": "Synthetic SMA 20/50 crossover (fixture)",
+  "description": "Specification drafted from the synthetic fixture paper. Costs are user assumptions awaiting review because the paper states none.",
+  "research_mode": "replication",
+  "source": {
+    "paper_id": "synthetic/sma-crossover-paper/v1",
+    "title": "Two Moving Averages on a Synthetic Daily Series",
+    "pdf_sha256": "f46f42dd527a9041e3b9a5d1d9b6409c90b2cf7dc375009edda93e70e59f78c4"
+  },
+  "market": {
+    "asset_class": "synthetic_spot",
+    "symbols": [
+      "SYN/USD"
+    ],
+    "venue": "synthetic",
+    "timeframe": "1d",
+    "evidence": [
+      "ev_data"
+    ]
+  },
+  "data_requirements": {
+    "fields": [
+      "open",
+      "close"
+    ]
+  },
+  "parameters": {
+    "fast_window": {
+      "type": "integer",
+      "value": 20,
+      "origin": "paper_stated",
+      "evidence": [
+        "ev_windows"
+      ],
+      "unit": "bars",
+      "minimum": 1
+    },
+    "slow_window": {
+      "type": "integer",
+      "value": 50,
+      "origin": "paper_stated",
+      "evidence": [
+        "ev_windows"
+      ],
+      "unit": "bars",
+      "minimum": 1
+    },
+    "position_fraction": {
+      "type": "number",
+      "value": 1.0,
+      "origin": "inferred",
+      "evidence": [
+        "ev_position"
+      ],
+      "unit": "fraction",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "'Fully invested' is read as committing all available cash, including costs, on entry."
+    },
+    "fee_bps": {
+      "type": "number",
+      "value": 10,
+      "origin": "user_assumption",
+      "assumption": "a_fee",
+      "evidence": [
+        "ev_unspecified"
+      ],
+      "unit": "bps",
+      "minimum": 0
+    },
+    "slippage_bps": {
+      "type": "number",
+      "value": 5,
+      "origin": "user_assumption",
+      "assumption": "a_slippage",
+      "evidence": [
+        "ev_unspecified"
+      ],
+      "unit": "bps",
+      "minimum": 0
+    }
+  },
+  "features": [
+    {
+      "id": "sma_fast",
+      "kind": "simple_moving_average",
+      "description": "Simple moving average of closing prices over the fast window (equation 1).",
+      "inputs": [
+        {
+          "field": "close",
+          "offset_bars": 0
+        }
+      ],
+      "parameters": {
+        "window": "fast_window"
+      },
+      "evidence": [
+        "ev_sma_definition",
+        "ev_windows"
+      ]
+    },
+    {
+      "id": "sma_slow",
+      "kind": "simple_moving_average",
+      "description": "Simple moving average of closing prices over the slow window (equation 1).",
+      "inputs": [
+        {
+          "field": "close",
+          "offset_bars": 0
+        }
+      ],
+      "parameters": {
+        "window": "slow_window"
+      },
+      "evidence": [
+        "ev_sma_definition",
+        "ev_windows"
+      ]
+    }
+  ],
+  "signals": {
+    "entry": {
+      "description": "Enter long when the fast average becomes strictly greater than the slow average after being less than or equal to it on the previous bar.",
+      "uses": [
+        "sma_fast",
+        "sma_slow"
+      ],
+      "evidence": [
+        "ev_entry",
+        "ev_signal_time"
+      ],
+      "condition": {
+        "operator": "crosses_above",
+        "left": {
+          "feature": "sma_fast"
+        },
+        "right": {
+          "feature": "sma_slow"
+        }
+      }
+    },
+    "exit": {
+      "description": "Exit the whole position when the fast average becomes strictly less than the slow average after being greater than or equal to it on the previous bar.",
+      "uses": [
+        "sma_fast",
+        "sma_slow"
+      ],
+      "evidence": [
+        "ev_exit",
+        "ev_signal_time"
+      ],
+      "condition": {
+        "operator": "crosses_below",
+        "left": {
+          "feature": "sma_fast"
+        },
+        "right": {
+          "feature": "sma_slow"
+        }
+      }
+    }
+  },
+  "execution": {
+    "signal_time": "bar_close",
+    "fill_time": "next_bar_open",
+    "position_mode": "long_only",
+    "leverage": 1,
+    "pyramiding": false,
+    "conflict_policy": "reject",
+    "sizing": {
+      "mode": "fraction_of_cash",
+      "fraction_parameter": "position_fraction"
+    },
+    "evidence": [
+      "ev_entry",
+      "ev_position",
+      "ev_signal_time"
+    ]
+  },
+  "costs": {
+    "fee_bps_parameter": "fee_bps",
+    "slippage_bps_parameter": "slippage_bps"
+  },
+  "warmup_bars": 50,
+  "evidence": [
+    {
+      "id": "ev_data",
+      "page": 2,
+      "page_label": "13",
+      "section": "2 Data",
+      "excerpt": "daily bars of a fictitious asset, SYN/USD, from 1 January 2020 to 31 December 2021",
+      "confidence": "high"
+    },
+    {
+      "id": "ev_sma_definition",
+      "page": 2,
+      "page_label": "13",
+      "section": "3.1 Moving averages",
+      "excerpt": "SMA(n, t) = (C(t) + C(t-1) + ... + C(t-n+1)) / n",
+      "confidence": "high"
+    },
+    {
+      "id": "ev_windows",
+      "page": 2,
+      "page_label": "13",
+      "section": "3.1 Moving averages",
+      "excerpt": "The fast average uses n = 20 days and the slow average uses n = 50 days.",
+      "confidence": "high"
+    },
+    {
+      "id": "ev_entry",
+      "page": 2,
+      "page_label": "13",
+      "section": "3.2 Trading rules",
+      "excerpt": "Entry: when SMA(20, t) is strictly above SMA(50, t) on day t after being below or equal to it on day t-1, the strategy buys at the open of day t+1.",
+      "confidence": "high"
+    },
+    {
+      "id": "ev_exit",
+      "page": 2,
+      "page_label": "13",
+      "section": "3.2 Trading rules",
+      "excerpt": "Exit: when SMA(20, t) is strictly below SMA(50, t) on day t after being above or equal to it on day t-1, the strategy sells its entire position at the open of day t+1.",
+      "confidence": "high"
+    },
+    {
+      "id": "ev_position",
+      "page": 2,
+      "page_label": "13",
+      "section": "3.2 Trading rules",
+      "excerpt": "The strategy is either fully invested or flat. It never sells short, never uses leverage and never adds to an open position.",
+      "confidence": "high"
+    },
+    {
+      "id": "ev_signal_time",
+      "page": 2,
+      "page_label": "13",
+      "section": "3.2 Trading rules",
+      "excerpt": "Signals are computed only after the daily bar has closed.",
+      "confidence": "high"
+    },
+    {
+      "id": "ev_unspecified",
+      "page": 3,
+      "page_label": "14",
+      "section": "5 Details not specified",
+      "excerpt": "This document does not state transaction costs, slippage, initial capital or how trades are filled when a bar is missing.",
+      "confidence": "high"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "a_fee",
+      "description": "Charge a proportional fee of 10 basis points of traded notional on every fill.",
+      "status": "pending_review",
+      "blocking": true,
+      "rationale": "The paper states no transaction costs; a nonzero fee avoids presenting a cost-free result."
+    },
+    {
+      "id": "a_slippage",
+      "description": "Apply 5 basis points of adverse slippage to every fill price.",
+      "status": "pending_review",
+      "blocking": true,
+      "rationale": "The paper states no slippage."
+    }
+  ],
+  "missing_inputs": [
+    {
+      "id": "m_costs",
+      "description": "Transaction costs and slippage are not stated.",
+      "blocking": true,
+      "evidence": [
+        "ev_unspecified"
+      ],
+      "resolved_by": [
+        "a_fee",
+        "a_slippage"
+      ]
+    },
+    {
+      "id": "m_initial_capital",
+      "description": "Initial capital is not stated.",
+      "blocking": false,
+      "evidence": [
+        "ev_unspecified"
+      ],
+      "resolved_by": [],
+      "resolution": "Set in the run configuration; with proportional costs only, returns do not depend on it."
+    },
+    {
+      "id": "m_missing_bar_fill",
+      "description": "Fill behaviour when a bar is missing is not stated.",
+      "blocking": false,
+      "evidence": [
+        "ev_unspecified"
+      ],
+      "resolved_by": [],
+      "resolution": "The engine's documented policy applies: no fill without the required bar, reported as a warning."
+    }
+  ],
+  "unsupported_requirements": [],
+  "approval": {
+    "status": "needs_review"
+  }
+}

@@ -5,8 +5,9 @@ states what was inspected, at which exact revision, what was observed as opposed
 the adoption decision under the license policy in [ADR-0001](../adr/0001-mit-outbound-license.md).
 
 - **Review date:** 2026-12-06
-- **Reviewer:** Devin (AI coding agent) for the maintainer. Decisions are proposals until the
-  maintainer accepts the pull request that records them.
+- **Reviewer:** Devin (AI coding agent), recording decisions under the maintainer's standing
+  delivery authorization in AGENTS.md. The maintainer can revise any decision by updating this
+  register and the related ADR.
 - **Method:** read-only clones (`git clone --filter=blob:none`) kept outside the product worktree in
   `../QuantCompile-upstream/<repo>`, files marked read-only after cloning. During source review no
   upstream installer, script, test or package was executed. Agent-instruction files inside upstream
@@ -109,7 +110,7 @@ the adoption decision under the license policy in [ADR-0001](../adr/0001-mit-out
 | Integration and maintenance effort | Medium for a lossy export adapter; high to make AlphaSpec the internal contract (catalog-defined indicator semantics, runtime-defined costs, contract churn). |
 | **Decision** | **`defer`**: QuantCompile keeps its own versioned specification; an optional AlphaSpec export adapter is assessed in S0-B and, if useful, scheduled after the MVP. |
 | Rationale | AlphaSpec lacks fields the QuantCompile contract must carry: paper evidence locators, assumption origin and approval, unknown or missing inputs, research mode, warm-up and an explicit cost model. Its semantics are anchored to a hosted runtime. Its declarative approach and conformance-case testing are strong references. |
-| Tests and fallback | S0-B maps the sample specification to an AlphaSpec 0.4 artifact, validates it against AlphaSpec's published schema and records which fields are lost. Fallback: internal contract only. |
+| Tests and fallback | S0-B ([report](../spikes/S0-B-strategy-specification.md)): an SMA-crossover subset exported to an AlphaSpec 0.4 artifact passed `alphaspec` 0.4.3 validation (schema and 27 lint rules) with no issues; evidence, assumptions, costs, warm-up and approval are dropped; crossover boundary semantics are not defined by AlphaSpec; no importer was built. Decision unchanged. Fallback: internal contract only. |
 
 ## paper2alpha
 
