@@ -54,6 +54,27 @@ None. [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) lists notices once 
 | rpds-py | 2026.9.1 | MIT | jsonschema |
 | alphaspec | 0.4.3 | Apache-2.0 | quantcompile-spikes (S0-B interop tests only) |
 | certifi | 2026.11.20 | MPL-2.0 | alphaspec |
+| mcp | 2.3.0 | MIT | quantcompile-spikes (S0-C MCP server) |
+| mcp-types | 2.3.0 | MIT | mcp |
+| anyio | 4.16.0 | MIT | mcp |
+| annotated-types | 0.8.0 | MIT | pydantic |
+| click | 8.5.1 | BSD-3-Clause | mcp |
+| h11 | 0.16.0 | MIT | httpcore2 |
+| httpcore2 | 2.16.2 | BSD-3-Clause | httpx2 |
+| httpx2 | 2.16.2 | BSD-3-Clause | mcp |
+| httpx2-jsfetch | 1.0 | BSD-3-Clause | httpx2 |
+| idna | 3.20 | BSD-3-Clause | httpx2 |
+| opentelemetry-api | 1.45.2 | Apache-2.0 | mcp |
+| pydantic | 2.14.4 | MIT | mcp |
+| pydantic-core | 2.50.5 | MIT | pydantic |
+| pyjwt | 2.15.1 | MIT | mcp |
+| python-multipart | 0.0.34 | Apache-2.0 | mcp |
+| pywin32 | 312 | PSF (PyPI classifier) | mcp (Windows only) |
+| sse-starlette | 3.7.1 | BSD-3-Clause | mcp |
+| starlette | 1.10.0 | BSD-3-Clause | mcp |
+| truststore | 0.10.5 | MIT | httpx2 |
+| typing-inspection | 0.4.5 | MIT | pydantic |
+| uvicorn | 0.55.0 | BSD-3-Clause | mcp |
 
 `pathspec` and `certifi` (MPL-2.0) are acceptable as unmodified development dependencies; they are
 never distributed or copied. Spike dependencies support Phase 0 evidence only; a product
@@ -84,11 +105,13 @@ dependency is adopted through an ADR (pypdf: [ADR-0002](../adr/0002-pdf-text-ext
 Using vectorbt to evaluate semantics is not selling it; it is never imported by QuantCompile code,
 bundled or used to produce user-facing results.
 
-## Candidates still under Phase 0 evaluation
+## External tools used by S0-C (installed by the user, not distributed)
 
-| Package | Version reviewed | License | Evaluated in |
-|---|---|---|---|
-| mcp (Python SDK) | 2.3.0 | MIT | S0-C |
+| Tool | Version | License or terms |
+|---|---|---|
+| Codex CLI (`@openai/codex`) | 0.172.0 | Apache-2.0 (openai/codex) |
+| Claude Code and `@anthropic-ai/claude-agent-sdk` | 2.1.331 and 0.3.337 (not run) | Anthropic Commercial Terms (`SEE LICENSE IN README.md`) |
+| Node.js | 24.14.0 | MIT |
 
 ## Rejected or reference-only
 

@@ -62,9 +62,9 @@ one-way AlphaSpec 0.4 export of the supported subset that AlphaSpec's own valida
 
 No P0 project offers a reusable, licensed integration with a provider-approved authentication path:
 replicalpha and paper2alpha call model APIs with keys; QuantEvo-Skill and research-to-backtest are
-host-agent skills; AlphaSpec's MCP server is bound to a hosted runtime. S0-C verifies the official
-paths named in PLAN.md §5.1 (Codex app-server, Claude Agent SDK with API-key authentication, and an
-external MCP server used by official clients).
+host-agent skills; AlphaSpec's MCP server is bound to a hosted runtime. S0-C verified the official
+protocol and documentation for each path; see [ADR-0007](../adr/0007-ai-integration.md) for the
+per-path verification status (Codex inference and approvals and both Claude flows are pending).
 
 ### Backtest engine (spike S0-D)
 
@@ -93,7 +93,7 @@ QuantCompile UI follows PLAN.md §8.
 |---|---|---|
 | S0-A | Paper extraction on a redistributable fixture PDF | Complete: [report](../spikes/S0-A-paper-extraction.md) |
 | S0-B | Strategy specification schema and AlphaSpec interop | Complete: [report](../spikes/S0-B-strategy-specification.md) |
-| S0-C | Host-agent workflow: MCP, Codex, Claude | Pending |
+| S0-C | Host-agent workflow: MCP, Codex, Claude | Complete with pending provider rows: [report](../spikes/S0-C-agent-integration.md) |
 | S0-D | Engine semantics against golden fixtures | Complete: [report](../spikes/S0-D-engine-semantics.md) |
 | S0-E | Isolated worker | Complete: [report](../spikes/S0-E-worker-isolation.md) |
-| S0-F | Integration decisions, ADRs and license inventory | In progress (this register, inventory and report) |
+| S0-F | Integration decisions, ADRs and license inventory | Complete: register, this report, inventory, ADR-0001 to ADR-0008 |

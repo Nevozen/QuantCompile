@@ -1,0 +1,77 @@
+{
+  "initialize_result_keys": [
+    "codexHome",
+    "platformFamily",
+    "platformOs",
+    "userAgent"
+  ],
+  "account": {
+    "type": "chatgpt",
+    "requires_openai_auth": true
+  },
+  "plain_turn": {
+    "approval_requests": [],
+    "interrupt_sent": "after_no_completion",
+    "errors": [
+      {
+        "kind": [
+          "responseStreamDisconnected"
+        ],
+        "will_retry": true
+      },
+      {
+        "kind": [
+          "responseStreamDisconnected"
+        ],
+        "will_retry": true
+      },
+      {
+        "kind": [
+          "responseStreamDisconnected"
+        ],
+        "will_retry": true
+      },
+      {
+        "kind": [
+          "responseStreamDisconnected"
+        ],
+        "will_retry": true
+      },
+      {
+        "kind": [
+          "responseStreamDisconnected"
+        ],
+        "will_retry": true
+      },
+      {
+        "kind": [
+          "responseStreamDisconnected"
+        ],
+        "will_retry": true
+      },
+      {
+        "kind": [
+          "responseStreamDisconnected"
+        ],
+        "will_retry": true
+      }
+    ],
+    "status": "interrupted",
+    "reply": ""
+  },
+  "inference_available": false,
+  "notification_methods": {
+    "account/updated": 1,
+    "error": 7,
+    "item/completed": 1,
+    "item/started": 1,
+    "mcpServer/startupStatus/updated": 8,
+    "remoteControl/status/changed": 1,
+    "thread/started": 1,
+    "thread/status/changed": 2,
+    "turn/completed": 1,
+    "turn/started": 1,
+    "warning": 1
+  },
+  "elapsed_seconds": 93.5
+}

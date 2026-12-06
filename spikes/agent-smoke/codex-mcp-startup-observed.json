@@ -1,0 +1,14 @@
+{
+  "quantcompile_startup_statuses": [
+    {
+      "name": "quantcompile",
+      "status": "starting",
+      "error": null
+    },
+    {
+      "name": "quantcompile",
+      "status": "ready",
+      "error": null
+    }
+  ]
+}

@@ -606,17 +606,17 @@ Implement one milestone at a time. Do not start later-phase features before the 
 
 ### Phase 0 — Upstream evaluation, architecture and feasibility spikes
 
-- [ ] Initialize repository, README, developer tooling, linting, test commands and CI.
-- [ ] Create `docs/upstream/REFERENCE_REGISTER.md`, `docs/upstream/EVALUATION.md`, and `THIRD_PARTY_NOTICES.md` (initially no adopted code).
-- [ ] Inspect the P0 repositories in Section 17 using read-only source snapshots pinned to commit SHA; review root and nested licenses, notices, file-level exceptions, dependency manifests, tests and documented scope. Record adoption verdicts before implementation.
-- [ ] Run bounded, isolated feasibility spikes on synthetic data: paper-to-spec, strategy schema validation, external-agent MCP and trusted backtest parity. Do not execute unreviewed upstream installers or give them host credentials.
-- [ ] Compare reusable modules, packaged dependencies, and independent implementation; select the smallest compatible solution and document rejected alternatives. A candidate can be rejected without blocking the MVP if a safe fallback is documented and tested.
-- [ ] Record ADRs for local-first architecture, AI integration, engine selection, data contracts, worker isolation and each approved upstream adoption.
+- [x] Initialize repository, README, developer tooling, linting, test commands and CI.
+- [x] Create `docs/upstream/REFERENCE_REGISTER.md`, `docs/upstream/EVALUATION.md`, and `THIRD_PARTY_NOTICES.md` (initially no adopted code).
+- [x] Inspect the P0 repositories in Section 17 using read-only source snapshots pinned to commit SHA; review root and nested licenses, notices, file-level exceptions, dependency manifests, tests and documented scope. Record adoption verdicts before implementation.
+- [x] Run bounded, isolated feasibility spikes on synthetic data: paper-to-spec, strategy schema validation, external-agent MCP and trusted backtest parity. Do not execute unreviewed upstream installers or give them host credentials.
+- [x] Compare reusable modules, packaged dependencies, and independent implementation; select the smallest compatible solution and document rejected alternatives. A candidate can be rejected without blocking the MVP if a safe fallback is documented and tested.
+- [x] Record ADRs for local-first architecture, AI integration, engine selection, data contracts, worker isolation and each approved upstream adoption.
 - [ ] Verify official Codex integration on the target OS, including auth, events, approvals and cancellation.
 - [ ] Verify Claude API-authenticated SDK flow and external MCP workflow; document actual auth requirements.
-- [ ] Test Docker restrictions and failure behavior on Windows; test Python/Node sidecar feasibility separately.
-- [ ] Evaluate VectorBT fill and accounting semantics against hand-calculated fixtures; select compatible dependency versions and licenses.
-- [ ] Define a redistributable sample paper/specification and deterministic synthetic OHLCV data.
+- [x] Test Docker restrictions and failure behavior on Windows; test Python/Node sidecar feasibility separately.
+- [x] Evaluate VectorBT fill and accounting semantics against hand-calculated fixtures; select compatible dependency versions and licenses.
+- [x] Define a redistributable sample paper/specification and deterministic synthetic OHLCV data.
 
 **Gate:** reproducible development setup, CI green, provider/engine/security decisions supported by spike evidence; every P0 reference has a documented disposition, and all proposed reused code has a pinned revision, license clearance, provenance and passing compatibility checks. No unsupported integration promises.
 
