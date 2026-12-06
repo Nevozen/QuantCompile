@@ -27,7 +27,7 @@ evidence (code, tests, exact commands and observed output) is in the repository.
 | research-to-backtest | Pass (MIT). | No executable component to assess beyond a script that calls external poppler tools. | Not applicable: the backtest stage is not implemented. |
 | AlphaSpec | Pass (Apache-2.0). | Offline validation passes; remote submission tools are excluded. | S0-B: exported subset accepted by its validator; mapping is lossy and one-way. |
 | paper2alpha | Own code MIT (pass). PyMuPDF path fails. | Static analysis only parses source; extraction sends text to OpenAI. | Not evaluated: schema mismatch. |
-| VectorBT | Fail for runtime and distribution (Commons Clause). | Large dependency surface. | Pending S0-D, as a development-only oracle. |
+| VectorBT | Fail for runtime and distribution (Commons Clause). | Large dependency surface. | S0-D: fill and cost arithmetic matches the MVP model; defaults accept inputs QuantCompile rejects. |
 
 ## Subsystem evaluation
 
@@ -69,9 +69,12 @@ external MCP server used by official clients).
 ### Backtest engine (spike S0-D)
 
 VectorBT fails the license gate for runtime use. replicalpha's backtest does not model costs or a
-single-asset position, and QuantEvo-Skill is unlicensed. The PLAN.md §4.6 fallback applies: an
-independent deterministic simulator for the supported subset, checked against hand-calculated
-fixtures, with VectorBT run in isolation only to compare semantics.
+single-asset position, and QuantEvo-Skill is unlicensed. Decision
+([ADR-0004](../adr/0004-backtest-engine.md)): an independent deterministic simulator for the
+supported subset, held to 14 hand-calculated golden cases. S0-D ran VectorBT in an isolated
+container as an oracle: fills, costs, equity and the statistics formulas agree; conflict, warm-up,
+gap, last-bar and undefined-value handling diverge and are documented. Bar inputs follow
+[ADR-0005](../adr/0005-bar-data-contract.md).
 
 ### Validation (Phase 4)
 
@@ -91,6 +94,6 @@ QuantCompile UI follows PLAN.md §8.
 | S0-A | Paper extraction on a redistributable fixture PDF | Complete: [report](../spikes/S0-A-paper-extraction.md) |
 | S0-B | Strategy specification schema and AlphaSpec interop | Complete: [report](../spikes/S0-B-strategy-specification.md) |
 | S0-C | Host-agent workflow: MCP, Codex, Claude | Pending |
-| S0-D | Engine semantics against golden fixtures | Pending |
+| S0-D | Engine semantics against golden fixtures | Complete: [report](../spikes/S0-D-engine-semantics.md) |
 | S0-E | Isolated worker | Pending |
 | S0-F | Integration decisions, ADRs and license inventory | In progress (this register, inventory and report) |
