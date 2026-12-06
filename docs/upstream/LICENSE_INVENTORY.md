@@ -41,6 +41,28 @@ under development and spike dependencies are now also application dependencies.
 | jsonschema | 4.26.0 | MIT | quantcompile-contracts |
 | httpx2 | 2.16.2 | BSD-3-Clause | dev group (FastAPI test client), mcp |
 
+## Web UI dependencies (locked in `pnpm-lock.yaml`)
+
+Bundled into the built UI (`apps/web/dist`), so they will be distributed with a release:
+
+| Package | Version | License |
+|---|---|---|
+| react, react-dom | 19.3.1 | MIT |
+| scheduler | 0.28.0 | MIT |
+| react-router | 8.5.3 | MIT |
+| @remix-run/route-pattern | 0.22.1 | MIT |
+| cookie-es | 3.1.1 | MIT |
+| @tanstack/react-query, @tanstack/query-core | 5.108.4 | MIT |
+| lucide-react | 1.83.0 | ISC |
+
+Build and test tools (not distributed): vite 8.4.0, @vitejs/plugin-react 6.3.0, typescript 5.9.3
+(Apache-2.0), tailwindcss and @tailwindcss/vite 4.3.5, vitest 5.1.2, jsdom 31.0.1,
+@testing-library/react 16.3.3, @testing-library/user-event 14.6.13, @testing-library/jest-dom
+8.0.0, openapi-typescript 7.13.0, prettier 3.10.1 and the @types packages, all MIT unless noted.
+Their transitive packages are MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, BlueOak-1.0.0,
+Python-2.0 (argparse), MIT OR CC0-1.0 (type-fest) and MPL-2.0 (lightningcss, used unmodified by the
+CSS build). `pnpm licenses list` reproduces the list.
+
 ## Development and spike dependencies (locked in `uv.lock`, not distributed)
 
 | Package | Version | License | Pulled in by |
@@ -109,6 +131,8 @@ dependency is adopted through an ADR (pypdf: [ADR-0002](../adr/0002-pdf-text-ext
 |---|---|---|
 | actions/checkout | v7.0.1 (`3d3c42e`) | MIT |
 | astral-sh/setup-uv | v10.4.0 (`1db35dd`) | MIT |
+| pnpm/action-setup | v6.1.1 (`73e4699`) | MIT |
+| actions/setup-node | v7.1.0 (`949feb2`) | MIT |
 
 ## Developer tools (installed outside the repository)
 
@@ -116,6 +140,8 @@ dependency is adopted through an ADR (pypdf: [ADR-0002](../adr/0002-pdf-text-ext
 |---|---|---|
 | uv | 0.13.10 | MIT OR Apache-2.0 |
 | GitHub CLI | 2.106.0 | MIT |
+| Node.js | 24.14.0 | MIT |
+| pnpm | 11.18.0 | MIT |
 
 ## Isolated evaluation container (not in `uv.lock`, not distributed)
 

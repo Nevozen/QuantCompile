@@ -35,7 +35,8 @@ strategy is profitable, and the MVP will not place real orders.
 | `PLAN.md` | Product and engineering plan |
 | `AGENTS.md` | Engineering, Git and pull-request workflow for contributors and coding agents |
 | `services/api/` | Local application service (`quantcompile` package): settings, SQLite persistence and migrations, artifact store, job queue |
-| `packages/contracts/` | Versioned contracts (strategy specification schema and validator) |
+| `apps/web/` | Local research UI (React, TypeScript, Vite) |
+| `packages/contracts/` | Versioned contracts: strategy specification schema and validator, OpenAPI document of the local API |
 | `docs/adr/` | Architecture decision records |
 | `docs/upstream/` | Upstream reference register, technical evaluation and license inventory |
 | `fixtures/` | Deterministic synthetic fixtures (OHLCV data, a sample paper PDF and specification) and the `qc-fixtures` generator |
@@ -49,16 +50,47 @@ Prerequisites:
 
 - Git
 - [uv](https://docs.astral.sh/uv/) `>=0.13.10,<0.14` (on Windows: `winget install --id astral-sh.uv -e`)
+- [Node.js](https://nodejs.org/) 24 (`.node-version`) and [pnpm](https://pnpm.io/) 11.18.0
+  (`packageManager` in `package.json`; for example `corepack enable`)
 
 uv provisions the pinned Python version (`.python-version`, currently 3.13) automatically.
 
 ```sh
 uv sync --locked
+pnpm install --frozen-lockfile
+```
+
+## Running QuantCompile locally
+
+```sh
+pnpm build                 # build the web UI into apps/web/dist
+uv run quantcompile serve  # start the local application and open the start-up link
+```
+
+The server binds to `127.0.0.1:8765` only and prints a link containing a per-launch token; the UI
+works only when opened from that link ([ADR-0010](docs/adr/0010-web-ui-and-local-api-access.md)).
+Data is stored in the per-user data directory (`%LOCALAPPDATA%\QuantCompile` on Windows); use
+`--data-dir` or `QUANTCOMPILE_DATA_DIR` to choose another location.
+
+For UI development with hot reload, run the API with the Vite origin allowed and open the link it
+prints:
+
+```sh
+uv run quantcompile serve --dev-ui-origin http://localhost:5173 --no-browser
+pnpm dev
+```
+
+After changing API routes or schemas, regenerate the contract and the UI types:
+
+```sh
+uv run quantcompile openapi --output packages/contracts/openapi/api-v1.json
+pnpm generate:api
 ```
 
 Dependency resolution only considers packages published before the `exclude-newer` date in
-`pyproject.toml`. This is a deliberate supply-chain cooldown; move it forward intentionally and
-review the resulting `uv.lock` diff.
+`pyproject.toml`, and pnpm only resolves versions published at least seven days earlier
+(`minimumReleaseAge` in `pnpm-workspace.yaml`). These are deliberate supply-chain cooldowns; move
+them intentionally and review the resulting lockfile diffs.
 
 ## Checks
 
@@ -69,6 +101,10 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 uv run pytest
+pnpm format:check
+pnpm typecheck
+pnpm test
+pnpm build
 ```
 
 ## License
