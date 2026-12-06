@@ -36,7 +36,9 @@ strategy is profitable, and the MVP will not place real orders.
 | `AGENTS.md` | Engineering, Git and pull-request workflow for contributors and coding agents |
 | `docs/adr/` | Architecture decision records |
 | `docs/upstream/` | Upstream reference register, technical evaluation and license inventory |
-| `fixtures/` | Deterministic synthetic fixtures and the `qc-fixtures` generator |
+| `fixtures/` | Deterministic synthetic fixtures (OHLCV data, a sample paper PDF and specification) and the `qc-fixtures` generator |
+| `spikes/` | Phase 0 feasibility spike code and tests (evaluation code, not product code) |
+| `docs/spikes/` | Spike reports with exact commands and observed results |
 | `.github/workflows/` | Continuous integration |
 
 ## Development setup

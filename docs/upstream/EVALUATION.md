@@ -25,7 +25,7 @@ evidence (code, tests, exact commands and observed output) is in the repository.
 | replicalpha | Own code MIT (pass). Extraction path requires PyMuPDF, AGPL-3.0 (fail). | Fail: generated factor code executed in the host process; pickle fallback for artifacts. | Not evaluated: cross-sectional IC backtest without costs does not match the MVP execution model. |
 | QuantEvo-Skill | Fail: no license. | Not assessed for reuse. | Not assessed for reuse. |
 | research-to-backtest | Pass (MIT). | No executable component to assess beyond a script that calls external poppler tools. | Not applicable: the backtest stage is not implemented. |
-| AlphaSpec | Pass (Apache-2.0). | Offline validation passes; remote submission tools are excluded. | Pending S0-B (interop mapping only). |
+| AlphaSpec | Pass (Apache-2.0). | Offline validation passes; remote submission tools are excluded. | S0-B: exported subset accepted by its validator; mapping is lossy and one-way. |
 | paper2alpha | Own code MIT (pass). PyMuPDF path fails. | Static analysis only parses source; extraction sends text to OpenAI. | Not evaluated: schema mismatch. |
 | VectorBT | Fail for runtime and distribution (Commons Clause). | Large dependency surface. | Pending S0-D, as a development-only oracle. |
 
@@ -37,8 +37,8 @@ evidence (code, tests, exact commands and observed output) is in the repository.
 |---|---|---|---|
 | PyMuPDF (used by paper2alpha and replicalpha) | AGPL-3.0 or Artifex commercial | Mature, fast, good layout support | Rejected under ADR-0001 |
 | poppler `pdftotext` (used by research-to-backtest) | GPL (external binary) | Would add a non-Python system prerequisite | Not used |
-| pypdf | BSD-3-Clause | Pure Python | Candidate for S0-A |
-| pdfplumber (pdfminer.six, pypdfium2) | MIT (MIT; BSD-3-Clause and Apache-2.0) | Character-level layout, tables | Candidate for S0-A |
+| pypdf | BSD-3-Clause | Pure Python; passed every S0-A check | **Adopted** for Phase 1 ([ADR-0002](../adr/0002-pdf-text-extraction.md)) |
+| pdfplumber (pdfminer.six, pypdfium2) | MIT (MIT; BSD-3-Clause and Apache-2.0) | Passed every S0-A check; character positions and tables; larger native dependency set | Deferred |
 
 QuantCompile owns page-level evidence, content hashes, upload limits and blocked states for
 scanned PDFs regardless of the parser chosen.
@@ -54,8 +54,9 @@ assumption origin and approval, unknown or missing inputs, research mode, warm-u
 - paper2alpha `ResearchCard` (MIT): information-coefficient factors only, no evidence fields.
 - QuantEvo-Skill strategy JSON: unlicensed and limited to an SMA crossover.
 
-Direction: a QuantCompile-owned, versioned JSON Schema; AlphaSpec export is tested for
-interoperability in S0-B.
+Decision ([ADR-0003](../adr/0003-strategy-specification-contract.md)): a QuantCompile-owned,
+versioned JSON Schema with two-layer validation and hash-bound approval. S0-B showed a lossy,
+one-way AlphaSpec 0.4 export of the supported subset that AlphaSpec's own validator accepts.
 
 ### Agent connection (spike S0-C)
 
@@ -87,8 +88,8 @@ QuantCompile UI follows PLAN.md §8.
 
 | Spike | Scope | Status |
 |---|---|---|
-| S0-A | Paper extraction on a redistributable fixture PDF | Pending |
-| S0-B | Strategy specification schema and AlphaSpec interop | Pending |
+| S0-A | Paper extraction on a redistributable fixture PDF | Complete: [report](../spikes/S0-A-paper-extraction.md) |
+| S0-B | Strategy specification schema and AlphaSpec interop | Complete: [report](../spikes/S0-B-strategy-specification.md) |
 | S0-C | Host-agent workflow: MCP, Codex, Claude | Pending |
 | S0-D | Engine semantics against golden fixtures | Pending |
 | S0-E | Isolated worker | Pending |
