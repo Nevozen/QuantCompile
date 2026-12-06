@@ -4,9 +4,16 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
+from quantcompile.api.app import create_app
+from quantcompile.api.security import AccessPolicy
 from quantcompile.config import Settings
 from quantcompile.workspace import Workspace
+
+TOKEN = "test-launch-token"  # noqa: S105 - fixed token for tests only
+BASE_URL = "http://127.0.0.1:8765"
+DEV_ORIGIN = "http://localhost:5173"
 
 
 @pytest.fixture
@@ -21,3 +28,19 @@ def workspace(settings: Settings) -> Iterator[Workspace]:
         yield opened
     finally:
         opened.close()
+
+
+@pytest.fixture
+def policy() -> AccessPolicy:
+    return AccessPolicy.for_local(
+        token=TOKEN, host="127.0.0.1", port=8765, extra_origins=[DEV_ORIGIN]
+    )
+
+
+@pytest.fixture
+def client(workspace: Workspace, policy: AccessPolicy) -> Iterator[TestClient]:
+    app = create_app(workspace, policy)
+    with TestClient(
+        app, base_url=BASE_URL, headers={"Authorization": f"Bearer {TOKEN}"}
+    ) as test_client:
+        yield test_client
