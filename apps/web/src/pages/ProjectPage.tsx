@@ -1,9 +1,11 @@
 import { Archive, ArchiveRestore, Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import { ApiError } from "../api/client";
+import { usePapers } from "../api/papers";
 import { useDeleteProject, useProject, useUpdateProject } from "../api/queries";
+import { useSpecifications } from "../api/research";
 import { Dialog } from "../components/Dialog";
 import { ProjectForm } from "../components/ProjectForm";
 import { ErrorState, LoadingState } from "../components/states";
@@ -67,12 +69,46 @@ function DeleteProjectDialog({
   );
 }
 
+function ContentCard({
+  title,
+  to,
+  count,
+  empty,
+  failed,
+}: {
+  title: string;
+  to: string;
+  count: number | undefined;
+  empty: string;
+  failed: boolean;
+}) {
+  return (
+    <Link
+      to={to}
+      className="rounded-lg border border-zinc-200 bg-white p-4 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800/60"
+    >
+      <p className="text-sm font-semibold">{title}</p>
+      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        {failed
+          ? "Could not be loaded."
+          : count === undefined
+            ? "Loading…"
+            : count === 0
+              ? empty
+              : `${count} in this project`}
+      </p>
+    </Link>
+  );
+}
+
 export function ProjectPage() {
   const { projectId = "" } = useParams();
   const project = useProject(projectId);
   const update = useUpdateProject(projectId);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const papers = usePapers(projectId);
+  const specifications = useSpecifications(projectId);
 
   if (project.isPending) return <LoadingState label="Loading project…" />;
   if (project.isError) {
@@ -114,6 +150,22 @@ export function ProjectPage() {
           This project is archived. It is hidden from the project list until you restore it.
         </p>
       ) : null}
+      <div className="mb-4 grid gap-4 sm:grid-cols-2">
+        <ContentCard
+          title="Papers"
+          to={`/projects/${encodeURIComponent(projectId)}/papers`}
+          count={papers.data?.items.length}
+          failed={papers.isError}
+          empty="Import a text-based PDF to start."
+        />
+        <ContentCard
+          title="Specifications"
+          to={`/projects/${encodeURIComponent(projectId)}/specifications`}
+          count={specifications.data?.items.length}
+          failed={specifications.isError}
+          empty="Draft a specification from an imported paper."
+        />
+      </div>
       <Section title="Details">
         <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
           <dt className="text-zinc-500">Created</dt>

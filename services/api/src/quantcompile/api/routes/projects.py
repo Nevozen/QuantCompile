@@ -7,8 +7,8 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Response, status
 
 from quantcompile.api import schemas
-from quantcompile.api.dependencies import SessionDep
-from quantcompile.application import projects
+from quantcompile.api.dependencies import SessionDep, WorkspaceDep
+from quantcompile.application import projects, sample
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -64,3 +64,11 @@ def delete_project(
 ) -> Response:
     projects.delete_project(session, project_id, confirm_name=confirm_name)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/sample", status_code=status.HTTP_201_CREATED)
+def create_sample_project(workspace: WorkspaceDep) -> schemas.Project:
+    """Create the offline example project: synthetic paper, extracted pages, draft spec."""
+    project_id = sample.create_sample_project(workspace)
+    with workspace.sessions() as session:
+        return schemas.Project.model_validate(projects.get_project(session, project_id))

@@ -623,12 +623,14 @@ Implement one milestone at a time. Do not start later-phase features before the 
 ### Phase 1 — Research workspace foundation
 
 - [x] Implement local app shell, project navigation, settings and project CRUD.
-- [ ] Add SQLite migrations, artifact storage and persistent jobs.
+- [x] Add SQLite migrations, artifact storage and persistent jobs.
 - [x] Add PDF import, hashing, extraction, source-page viewer and error handling; use the Phase 0 paper extraction decision and test English PDFs explicitly.
 - [x] Add manual analysis and specification editor with typed contracts and versioning.
-- [ ] Implement sample project and empty/error/loading states.
+- [x] Implement sample project and empty/error/loading states.
 
 **Gate:** user can create a project, import a PDF, inspect page text, manually create a versioned specification, restart the application and recover all data.
+
+**Gate status (2026-12-06):** met; the workflow and the restart are exercised by `services/api/tests/test_phase1_gate.py` in CI on Windows and Ubuntu.
 
 ### Phase 2 — Deterministic quantitative engine
 

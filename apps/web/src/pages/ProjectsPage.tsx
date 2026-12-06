@@ -1,8 +1,8 @@
-import { Archive, Plus } from "lucide-react";
+import { Archive, BookOpen, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { useCreateProject, useProjects } from "../api/queries";
+import { useCreateProject, useCreateSampleProject, useProjects } from "../api/queries";
 import { Dialog } from "../components/Dialog";
 import { ProjectForm } from "../components/ProjectForm";
 import { EmptyState, ErrorState, LoadingState } from "../components/states";
@@ -14,7 +14,19 @@ export function ProjectsPage() {
   const [creating, setCreating] = useState(false);
   const projects = useProjects(showArchived);
   const create = useCreateProject();
+  const sample = useCreateSampleProject();
   const navigate = useNavigate();
+  const openProject = (id: string) => void navigate(`/projects/${encodeURIComponent(id)}`);
+
+  const sampleButton = (
+    <Button
+      disabled={sample.isPending}
+      onClick={() => sample.mutate(undefined, { onSuccess: (project) => openProject(project.id) })}
+    >
+      <BookOpen aria-hidden className="size-4" />
+      {sample.isPending ? "Creating example…" : "Open the example project"}
+    </Button>
+  );
 
   const newProject = (
     <Button variant="primary" onClick={() => setCreating(true)}>
@@ -28,8 +40,14 @@ export function ProjectsPage() {
       <PageHeader
         title="Projects"
         description="Each project holds papers, extracted evidence and strategy specifications."
-        actions={newProject}
+        actions={
+          <>
+            {sampleButton}
+            {newProject}
+          </>
+        }
       />
+      {sample.isError ? <ErrorState error={sample.error} /> : null}
       <label className="mb-4 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
         <input
           type="checkbox"
@@ -43,8 +61,17 @@ export function ProjectsPage() {
       ) : projects.isError ? (
         <ErrorState error={projects.error} onRetry={() => void projects.refetch()} />
       ) : projects.data.items.length === 0 ? (
-        <EmptyState title={showArchived ? "No projects" : "No projects yet"} action={newProject}>
-          Create a project, then import a research paper as a text-based PDF.
+        <EmptyState
+          title={showArchived ? "No projects" : "No projects yet"}
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              {newProject}
+              {sampleButton}
+            </div>
+          }
+        >
+          Create a project and import a research paper as a text-based PDF, or open the example: a
+          synthetic paper with a draft specification that works without any AI provider.
         </EmptyState>
       ) : (
         <ul className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
@@ -99,7 +126,7 @@ export function ProjectsPage() {
             create.mutate(input, {
               onSuccess: (project) => {
                 setCreating(false);
-                void navigate(`/projects/${encodeURIComponent(project.id)}`);
+                openProject(project.id);
               },
             })
           }

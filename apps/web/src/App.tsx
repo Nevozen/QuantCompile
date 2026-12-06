@@ -4,7 +4,7 @@ import { createBrowserRouter, RouterProvider, type RouteObject } from "react-rou
 
 import { ApiError } from "./api/client";
 import { Layout } from "./components/Layout";
-import { MissingTokenPage, NotFoundPage } from "./pages/MessagePages";
+import { MissingTokenPage, NotFoundPage, RouteErrorPage } from "./pages/MessagePages";
 import { PaperPage } from "./pages/PaperPage";
 import { PapersPage } from "./pages/PapersPage";
 import { ProjectPage } from "./pages/ProjectPage";
@@ -16,6 +16,11 @@ import { SpecificationsPage } from "./pages/SpecificationsPage";
 export const routes: RouteObject[] = [
   {
     element: <Layout />,
+    errorElement: (
+      <Layout>
+        <RouteErrorPage />
+      </Layout>
+    ),
     children: [
       { index: true, element: <ProjectsPage /> },
       { path: "projects/:projectId", element: <ProjectPage /> },
