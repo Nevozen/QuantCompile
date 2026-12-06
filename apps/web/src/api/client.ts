@@ -96,3 +96,10 @@ export type PaperList = Schemas["PaperList"];
 export type PageList = Schemas["PageList"];
 export type Page = Schemas["Page"];
 export type ExtractionStatus = Paper["extraction"]["status"];
+
+export type Issue = Schemas["Issue"];
+export type Analysis = Schemas["Analysis"];
+export type AnalysisSummary = Schemas["AnalysisSummary"];
+export type Specification = Schemas["Specification"];
+export type SpecificationRevision = Schemas["SpecificationRevision"];
+export type ValidationResult = Schemas["ValidationResult"];

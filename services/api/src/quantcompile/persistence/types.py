@@ -43,7 +43,7 @@ class UtcDateTime(TypeDecorator[datetime]):
 
 
 class JsonText(TypeDecorator[Any]):
-    """JSON stored as canonical text; NaN and Infinity are rejected."""
+    """JSON stored as compact text in its original key order; NaN and Infinity are rejected."""
 
     impl = Text
     cache_ok = True
@@ -52,7 +52,7 @@ class JsonText(TypeDecorator[Any]):
     def process_bind_param(self, value: Any, dialect: Dialect) -> str | None:
         if value is None:
             return None
-        return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
     @override
     def process_result_value(self, value: Any, dialect: Dialect) -> Any:

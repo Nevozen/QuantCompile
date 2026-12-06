@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException
 
 from quantcompile import __version__
 from quantcompile.api import schemas
-from quantcompile.api.routes import jobs, papers, projects, system
+from quantcompile.api.routes import analyses, jobs, papers, projects, specifications, system
 from quantcompile.api.security import AccessPolicy, LocalAccessMiddleware, error_body
 from quantcompile.errors import AppError
 from quantcompile.workspace import Workspace
@@ -90,7 +90,7 @@ def _ui_router(ui_dir: Path) -> APIRouter:
 
 def _api_router() -> APIRouter:
     api = APIRouter(prefix=API_V1, responses=_ERROR_RESPONSES)
-    for module in (system, projects, papers, jobs):
+    for module in (system, projects, papers, analyses, specifications, jobs):
         api.include_router(module.router)
     return api
 

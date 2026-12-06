@@ -1,0 +1,150 @@
+"""Manual paper analyses: immutable revisions, evidence verification and approval."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any, Final
+
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
+
+from quantcompile.application.papers import get_paper
+from quantcompile.errors import ConflictError, InvalidRequestError, NotFoundError
+from quantcompile.persistence.models import Analysis, Approval, Paper, PaperPage
+from quantcompile.persistence.types import utc_now
+from quantcompile_contracts import analysis as contract
+from quantcompile_contracts.evidence import PageText, check_evidence
+from quantcompile_contracts.specification import Issue, canonical_json
+
+MAX_DOCUMENT_BYTES: Final = 1024 * 1024
+
+
+def paper_pages(session: Session, paper: Paper) -> dict[int, PageText]:
+    pages = session.scalars(select(PaperPage).where(PaperPage.paper_id == paper.id))
+    return {page.number: PageText(page.number, page.label, page.text) for page in pages}
+
+
+def require_document_size(content: Any) -> bytes:
+    try:
+        encoded = canonical_json(content)
+    except ValueError as exc:
+        raise InvalidRequestError("invalid_json", "NaN and Infinity are not valid JSON") from exc
+    if len(encoded) > MAX_DOCUMENT_BYTES:
+        raise InvalidRequestError(
+            "document_too_large", f"documents are limited to {MAX_DOCUMENT_BYTES} bytes"
+        )
+    return encoded
+
+
+def extraction_issues(session: Session, paper: Paper) -> list[Issue]:
+    if paper.page_count is None:
+        return [
+            Issue(
+                "paper_not_extracted",
+                "/",
+                "the paper has no extracted text, so evidence cannot be verified",
+            )
+        ]
+    return []
+
+
+def check_analysis(session: Session, paper: Paper, content: Any) -> list[Issue]:
+    issues = contract.validate(content)
+    if issues:
+        return issues
+    issues = extraction_issues(session, paper)
+    if issues:
+        return issues
+    return check_evidence(contract.evidence_locations(content), paper_pages(session, paper))
+
+
+def get_analysis(session: Session, analysis_id: str) -> Analysis:
+    analysis = session.get(Analysis, analysis_id)
+    if analysis is None:
+        raise NotFoundError(
+            "analysis_not_found", "the analysis does not exist", {"analysis_id": analysis_id}
+        )
+    return analysis
+
+
+def list_analyses(session: Session, paper_id: str) -> Sequence[Analysis]:
+    get_paper(session, paper_id)
+    return session.scalars(
+        select(Analysis).where(Analysis.paper_id == paper_id).order_by(Analysis.revision.desc())
+    ).all()
+
+
+def save_analysis(
+    session: Session, paper_id: str, content: Any, base_revision: int | None
+) -> Analysis:
+    """Store ``content`` as the next revision; ``base_revision`` must be the latest one."""
+    paper = get_paper(session, paper_id)
+    require_document_size(content)
+    latest = session.scalar(
+        select(func.max(Analysis.revision)).where(Analysis.paper_id == paper_id)
+    )
+    if base_revision != latest:
+        raise ConflictError(
+            "stale_revision",
+            "the analysis changed since you opened it; reload before saving",
+            {"latest_revision": latest},
+        )
+    issues = check_analysis(session, paper, content)
+    analysis = Analysis(
+        project_id=paper.project_id,
+        paper_id=paper.id,
+        revision=(latest or 0) + 1,
+        schema_version=1,
+        origin="manual",
+        content=content,
+        content_sha256=contract.content_sha256(content) if isinstance(content, dict) else "",
+        issue_count=len(issues),
+        status="draft",
+        created_at=utc_now(),
+    )
+    session.add(analysis)
+    session.flush()
+    return analysis
+
+
+def approve_analysis(
+    session: Session, analysis_id: str, *, content_sha256: str, approved_by: str
+) -> Analysis:
+    analysis = get_analysis(session, analysis_id)
+    if analysis.content_sha256 != content_sha256:
+        raise ConflictError(
+            "stale_approval", "the approval does not match this revision's content hash"
+        )
+    if analysis.status != "draft":
+        raise ConflictError("already_decided", f"this revision is already {analysis.status}")
+    issues = check_analysis(session, get_paper(session, analysis.paper_id), analysis.content)
+    if issues:
+        raise InvalidRequestError(
+            "not_approvable",
+            "resolve every issue before approving",
+            {"issues": [issue_dict(issue) for issue in issues]},
+        )
+    now = utc_now()
+    session.execute(
+        update(Analysis)
+        .where(Analysis.paper_id == analysis.paper_id, Analysis.status == "approved")
+        .values(status="superseded")
+    )
+    analysis.status, analysis.approved_by, analysis.approved_at = "approved", approved_by, now
+    session.add(
+        Approval(
+            project_id=analysis.project_id,
+            artifact_type="analysis",
+            artifact_id=analysis.id,
+            content_sha256=analysis.content_sha256,
+            decision="approved",
+            actor=approved_by,
+            created_at=now,
+        )
+    )
+    session.flush()
+    return analysis
+
+
+def issue_dict(issue: Issue) -> dict[str, str]:
+    return {"code": issue.code, "path": issue.path, "message": issue.message}

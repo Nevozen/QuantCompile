@@ -41,7 +41,7 @@ export function mockApi(handlers: Record<string, Route>) {
         { error: { code: "not_found", message: key, details: {}, request_id: "r" } },
         404,
       );
-    return handler(request);
+    return handler(request.clone());
   });
   vi.stubGlobal("fetch", fetchMock);
   return calls;
