@@ -27,3 +27,4 @@ the evidence behind it and its consequences.
 | [0008](0008-local-first-architecture.md) | Local-first process architecture | Accepted |
 | [0009](0009-application-persistence.md) | Application persistence, artifact store and job queue | Accepted |
 | [0010](0010-web-ui-and-local-api-access.md) | Web UI stack and local API access control | Accepted |
+| [0011](0011-analysis-contract-and-revisions.md) | Paper analysis contract, immutable revisions and hash-bound approval | Accepted |
