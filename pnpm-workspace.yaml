@@ -1,0 +1,5 @@
+packages:
+  - apps/*
+
+# Supply-chain cooldown: only resolve versions published at least seven days ago.
+minimumReleaseAge: 10080
