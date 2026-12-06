@@ -8,13 +8,22 @@ code, independently executed deterministic backtests and transparent validation 
 
 ## Status
 
-**Pre-development: Phase 0 (upstream evaluation, architecture and feasibility spikes).**
-There is no usable application yet. The repository currently contains development tooling, CI
-and deterministic synthetic fixtures. Product scope, milestones and acceptance gates are defined
-in [PLAN.md](PLAN.md); contributor and coding-agent workflow is defined in [AGENTS.md](AGENTS.md).
+**Phase 1 (research workspace foundation) is complete; Phase 2 (deterministic engine) is next.**
+See [PLAN.md](PLAN.md) for milestones and acceptance gates and [AGENTS.md](AGENTS.md) for the
+contributor and coding-agent workflow.
 
-QuantCompile is research software. It is not investment advice, it does not guarantee that any
-strategy is profitable, and the MVP will not place real orders.
+What works today, locally and without any AI provider:
+
+- Research projects: create, rename, archive, delete; an offline example project.
+- Paper library: import text-based PDFs (hashed, duplicates detected), page text extracted in a
+  memory- and time-limited worker process, page viewer with PDF page index, printed page labels and
+  the original PDF; scanned papers are flagged because OCR is not supported.
+- Manual paper analysis and versioned strategy specifications, validated against their schemas
+  and against the paper's text, with immutable revisions and approval bound to a content hash.
+
+Not available yet: datasets, strategy code, backtests, validation, exports and AI agent
+connections (Phases 2 to 4). QuantCompile is research software. It is not investment advice, it
+does not guarantee that any strategy is profitable, and the MVP will not place real orders.
 
 ## Principles
 
