@@ -10,6 +10,8 @@ import { PapersPage } from "./pages/PapersPage";
 import { ProjectPage } from "./pages/ProjectPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SpecificationPage } from "./pages/SpecificationPage";
+import { SpecificationsPage } from "./pages/SpecificationsPage";
 
 export const routes: RouteObject[] = [
   {
@@ -19,6 +21,11 @@ export const routes: RouteObject[] = [
       { path: "projects/:projectId", element: <ProjectPage /> },
       { path: "projects/:projectId/papers", element: <PapersPage /> },
       { path: "projects/:projectId/papers/:paperId", element: <PaperPage /> },
+      { path: "projects/:projectId/specifications", element: <SpecificationsPage /> },
+      {
+        path: "projects/:projectId/specifications/:specId",
+        element: <SpecificationPage />,
+      },
       { path: "settings", element: <SettingsPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],

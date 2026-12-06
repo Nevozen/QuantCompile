@@ -13,6 +13,7 @@ import {
   useRenamePaper,
   useRetryExtraction,
 } from "../api/papers";
+import { AnalysisPanel } from "../components/AnalysisPanel";
 import { Dialog } from "../components/Dialog";
 import { ExtractionBadge } from "../components/ExtractionBadge";
 import { EmptyState, ErrorState, LoadingState } from "../components/states";
@@ -209,9 +210,42 @@ function PageViewer({ paper }: { paper: Paper }) {
   );
 }
 
+function Tabs({ tab, onChange }: { tab: string; onChange: (tab: string) => void }) {
+  const tabs = [
+    ["pages", "Pages"],
+    ["analysis", "Analysis"],
+  ] as const;
+  return (
+    <div
+      role="tablist"
+      aria-label="Paper views"
+      className="mb-4 flex gap-1 border-b border-zinc-200 dark:border-zinc-800"
+    >
+      {tabs.map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          role="tab"
+          aria-selected={tab === value}
+          onClick={() => onChange(value)}
+          className={`-mb-px border-b-2 px-3 py-1.5 text-sm ${
+            tab === value
+              ? "border-zinc-900 font-medium dark:border-zinc-100"
+              : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PaperPage() {
   const { paperId = "" } = useParams();
   const paper = usePaper(paperId);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "analysis" ? "analysis" : "pages";
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
 
   if (paper.isPending) return <LoadingState label="Loading paper…" />;
@@ -278,7 +312,15 @@ export function PaperPage() {
       ) : failed ? (
         <ExtractionProblem paper={data} />
       ) : (
-        <PageViewer paper={data} />
+        <>
+          <Tabs
+            tab={tab}
+            onChange={(value) =>
+              setParams(value === "pages" ? {} : { tab: value }, { replace: true })
+            }
+          />
+          {tab === "analysis" ? <AnalysisPanel paper={data} /> : <PageViewer paper={data} />}
+        </>
       )}
       {dialog === "rename" ? <RenameDialog paper={data} onClose={() => setDialog(null)} /> : null}
       {dialog === "delete" ? <DeleteDialog paper={data} onClose={() => setDialog(null)} /> : null}
