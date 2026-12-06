@@ -1,0 +1,15 @@
+[project]
+name = "quantcompile-fixtures"
+version = "0.1.0"
+description = "Deterministic synthetic fixtures for QuantCompile development and tests (development use only)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[project.scripts]
+qc-fixtures = "quantcompile_fixtures.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"

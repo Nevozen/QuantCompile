@@ -1,0 +1,53 @@
+[project]
+name = "quantcompile-workspace"
+version = "0.0.0"
+description = "QuantCompile development workspace root (not a distributable package)."
+license = "MIT"
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "mypy==2.4.1",
+  "pytest==9.2.0",
+  "ruff==0.17.6",
+  "quantcompile-fixtures",
+]
+
+[tool.uv]
+package = false
+required-version = ">=0.13.10,<0.14"
+exclude-newer = "2026-11-29T00:00:00Z"
+
+[tool.uv.workspace]
+members = ["fixtures"]
+
+[tool.uv.sources]
+quantcompile-fixtures = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "S", "C4", "SIM", "PT", "PTH", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["quantcompile_fixtures"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"]
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["fixtures/tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+files = ["fixtures/src", "fixtures/tests"]
