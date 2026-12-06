@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:quantcompile:schema:paper-analysis:1",
+  "title": "QuantCompile paper analysis, schema version 1",
+  "description": "Structured research record of one paper (PLAN.md section 4.2). Every finding states whether it is stated by the paper, an inferred interpretation, a user assumption or unknown; stated findings cite page evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "bibliography", "findings", "flags", "open_questions"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "bibliography": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "authors", "year", "venue", "identifier"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "authors": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "year": { "type": ["integer", "null"], "minimum": 1800, "maximum": 2200 },
+        "venue": { "type": "string", "maxLength": 300 },
+        "identifier": {
+          "description": "DOI, arXiv ID, SSRN ID or URL, if known.",
+          "type": "string",
+          "maxLength": 300
+        }
+      }
+    },
+    "findings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "objective",
+        "hypothesis",
+        "key_findings",
+        "asset_universe",
+        "dataset",
+        "sampling_frequency",
+        "sample_period",
+        "features",
+        "signal_construction",
+        "entry_rules",
+        "exit_rules",
+        "position_sizing",
+        "execution_assumptions",
+        "evaluation_method",
+        "reported_results",
+        "baseline",
+        "costs",
+        "limitations",
+        "prerequisites"
+      ],
+      "properties": {
+        "objective": { "$ref": "#/$defs/finding" },
+        "hypothesis": { "$ref": "#/$defs/finding" },
+        "key_findings": { "$ref": "#/$defs/finding" },
+        "asset_universe": { "$ref": "#/$defs/finding" },
+        "dataset": { "$ref": "#/$defs/finding" },
+        "sampling_frequency": { "$ref": "#/$defs/finding" },
+        "sample_period": { "$ref": "#/$defs/finding" },
+        "features": { "$ref": "#/$defs/finding" },
+        "signal_construction": { "$ref": "#/$defs/finding" },
+        "entry_rules": { "$ref": "#/$defs/finding" },
+        "exit_rules": { "$ref": "#/$defs/finding" },
+        "position_sizing": { "$ref": "#/$defs/finding" },
+        "execution_assumptions": { "$ref": "#/$defs/finding" },
+        "evaluation_method": { "$ref": "#/$defs/finding" },
+        "reported_results": { "$ref": "#/$defs/finding" },
+        "baseline": { "$ref": "#/$defs/finding" },
+        "costs": { "$ref": "#/$defs/finding" },
+        "limitations": { "$ref": "#/$defs/finding" },
+        "prerequisites": { "$ref": "#/$defs/finding" }
+      }
+    },
+    "flags": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/flag" } },
+    "open_questions": {
+      "type": "array",
+      "maxItems": 200,
+      "items": { "type": "string", "minLength": 1, "maxLength": 2000 }
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["page", "excerpt", "confidence"],
+      "properties": {
+        "page": { "description": "1-based PDF page index.", "type": "integer", "minimum": 1 },
+        "page_label": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "section": { "type": "string", "maxLength": 200 },
+        "excerpt": {
+          "description": "Short verbatim quotation from the page; whitespace may differ.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "confidence": { "enum": ["high", "medium", "low"] }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "text", "evidence"],
+      "properties": {
+        "status": {
+          "description": "paper_stated: the paper says so (evidence required). inferred: an interpretation of the paper. user_assumption: chosen by the user. unknown: the paper does not say and nothing is assumed.",
+          "enum": ["paper_stated", "inferred", "user_assumption", "unknown"]
+        },
+        "text": { "type": "string", "maxLength": 4000 },
+        "evidence": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/evidence" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "paper_stated" } } },
+          "then": { "properties": { "evidence": { "minItems": 1 }, "text": { "minLength": 1 } } }
+        },
+        {
+          "if": { "properties": { "status": { "enum": ["inferred", "user_assumption"] } } },
+          "then": { "properties": { "text": { "minLength": 1 } } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "unknown" } } },
+          "then": { "properties": { "evidence": { "maxItems": 0 } } }
+        }
+      ]
+    },
+    "flag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "description", "evidence"],
+      "properties": {
+        "kind": {
+          "enum": ["missing_input", "contradiction", "non_reproducible", "unsupported_method"]
+        },
+        "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "evidence": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/evidence" } }
+      }
+    }
+  }
+}

@@ -119,3 +119,90 @@ class PaperPage(Base):
     label: Mapped[str | None] = mapped_column(String(64))
     text: Mapped[str] = mapped_column(Text)
     warnings: Mapped[Any] = mapped_column(JsonText)
+
+
+REVISION_STATES: Final = ("draft", "approved", "superseded")
+
+
+class Analysis(Base):
+    """One immutable revision of a paper's manual (or, later, agent-drafted) analysis."""
+
+    __tablename__ = "analyses"
+    __table_args__ = (
+        UniqueConstraint("paper_id", "revision"),
+        CheckConstraint(_in("status", REVISION_STATES), name="status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    paper_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("papers.id", ondelete="CASCADE"), index=True
+    )
+    revision: Mapped[int] = mapped_column(Integer)
+    schema_version: Mapped[int] = mapped_column(Integer)
+    origin: Mapped[str] = mapped_column(String(32), default="manual")
+    content: Mapped[Any] = mapped_column(JsonText)
+    content_sha256: Mapped[str] = mapped_column(String(64))
+    issue_count: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16), default="draft")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
+    approved_by: Mapped[str | None] = mapped_column(String(200))
+    approved_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class Specification(Base):
+    __tablename__ = "specifications"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    paper_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("papers.id", ondelete="SET NULL")
+    )
+    name: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
+
+
+class SpecificationRevision(Base):
+    """One immutable revision of a specification document; only approval metadata is added."""
+
+    __tablename__ = "specification_revisions"
+    __table_args__ = (
+        UniqueConstraint("specification_id", "revision"),
+        CheckConstraint(_in("status", REVISION_STATES), name="status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    specification_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("specifications.id", ondelete="CASCADE"), index=True
+    )
+    revision: Mapped[int] = mapped_column(Integer)
+    schema_version: Mapped[int | None] = mapped_column(Integer)
+    content: Mapped[Any] = mapped_column(JsonText)
+    content_sha256: Mapped[str] = mapped_column(String(64))
+    issue_count: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16), default="draft")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
+    approved_by: Mapped[str | None] = mapped_column(String(200))
+    approved_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class Approval(Base):
+    """Audit record of a decision, bound to the exact content hash it applied to."""
+
+    __tablename__ = "approvals"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    artifact_type: Mapped[str] = mapped_column(String(32))
+    artifact_id: Mapped[str] = mapped_column(String(36))
+    content_sha256: Mapped[str] = mapped_column(String(64))
+    decision: Mapped[str] = mapped_column(String(16))
+    actor: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)

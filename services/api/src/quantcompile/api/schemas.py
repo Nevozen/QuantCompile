@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -147,3 +147,108 @@ class Page(Response):
     label: str | None
     text: str
     warnings: list[str]
+
+
+Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+RevisionStatus = Literal["draft", "approved", "superseded"]
+
+
+class Issue(BaseModel):
+    code: str
+    path: str = Field(description="JSON Pointer into the document")
+    message: str
+
+
+class ApprovalRequest(Request):
+    content_sha256: Sha256 = Field(description="Hash of the exact revision being approved")
+    approved_by: str = Field(min_length=1, max_length=200)
+
+
+class AnalysisSummary(Response):
+    id: str
+    paper_id: str
+    revision: int
+    origin: str
+    status: RevisionStatus
+    content_sha256: str
+    issue_count: int
+    created_at: datetime
+    approved_by: str | None
+    approved_at: datetime | None
+
+
+class AnalysisList(BaseModel):
+    items: list[AnalysisSummary]
+
+
+class Analysis(AnalysisSummary):
+    content: Any
+    issues: list[Issue]
+
+
+class AnalysisCreate(Request):
+    content: Any = Field(description="A paper analysis document, schema version 1")
+    base_revision: int | None = Field(description="Latest revision when editing began")
+
+
+class AnalysisTemplate(BaseModel):
+    content: dict[str, Any]
+
+
+class SpecificationRevisionSummary(Response):
+    id: str
+    specification_id: str
+    revision: int
+    schema_version: int | None
+    status: RevisionStatus
+    content_sha256: str
+    issue_count: int
+    created_at: datetime
+    approved_by: str | None
+    approved_at: datetime | None
+
+
+class Specification(Response):
+    id: str
+    project_id: str
+    paper_id: str | None
+    name: str
+    created_at: datetime
+    updated_at: datetime
+    latest_revision: int
+    approved_revision: int | None
+    revisions: list[SpecificationRevisionSummary]
+
+
+class SpecificationList(BaseModel):
+    items: list[Specification]
+
+
+class SpecificationCreate(Request):
+    name: str = Field(min_length=1, max_length=200)
+    paper_id: str
+    content_text: str | None = Field(
+        default=None, description="Initial document as JSON text; omit to start from a template"
+    )
+
+
+class SpecificationRevision(SpecificationRevisionSummary):
+    content: Any
+    issues: list[Issue]
+    approval_blockers: list[Issue]
+
+
+class RevisionCreate(Request):
+    content_text: str = Field(description="The full document as JSON text")
+    base_revision: int = Field(ge=1, description="Latest revision when editing began")
+
+
+class ValidationRequest(Request):
+    content_text: str
+    specification_id: str | None = None
+
+
+class ValidationResult(BaseModel):
+    issues: list[Issue]
+    approval_blockers: list[Issue]
+    content_sha256: str | None
