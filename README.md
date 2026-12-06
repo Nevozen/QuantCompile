@@ -34,6 +34,8 @@ strategy is profitable, and the MVP will not place real orders.
 |---|---|
 | `PLAN.md` | Product and engineering plan |
 | `AGENTS.md` | Engineering, Git and pull-request workflow for contributors and coding agents |
+| `services/api/` | Local application service (`quantcompile` package): settings, SQLite persistence and migrations, artifact store, job queue |
+| `packages/contracts/` | Versioned contracts (strategy specification schema and validator) |
 | `docs/adr/` | Architecture decision records |
 | `docs/upstream/` | Upstream reference register, technical evaluation and license inventory |
 | `fixtures/` | Deterministic synthetic fixtures (OHLCV data, a sample paper PDF and specification) and the `qc-fixtures` generator |
