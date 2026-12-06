@@ -35,6 +35,7 @@ strategy is profitable, and the MVP will not place real orders.
 | `PLAN.md` | Product and engineering plan |
 | `AGENTS.md` | Engineering, Git and pull-request workflow for contributors and coding agents |
 | `docs/adr/` | Architecture decision records |
+| `docs/upstream/` | Upstream reference register, technical evaluation and license inventory |
 | `fixtures/` | Deterministic synthetic fixtures and the `qc-fixtures` generator |
 | `.github/workflows/` | Continuous integration |
 
@@ -69,5 +70,5 @@ uv run pytest
 ## License
 
 QuantCompile is released under the [MIT License](LICENSE). Third-party components are
-evaluated before adoption; accepted components and their notices will be listed in
-`THIRD_PARTY_NOTICES.md`.
+evaluated before adoption ([license inventory](docs/upstream/LICENSE_INVENTORY.md)); bundled
+components and their notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
