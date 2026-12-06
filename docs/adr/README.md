@@ -22,3 +22,4 @@ the evidence behind it and its consequences.
 | [0003](0003-strategy-specification-contract.md) | QuantCompile-owned strategy specification contract | Accepted |
 | [0004](0004-backtest-engine.md) | Independent deterministic engine for the MVP execution model | Accepted |
 | [0005](0005-bar-data-contract.md) | Bar data contract for engine inputs | Accepted |
+| [0006](0006-strategy-worker-isolation.md) | Docker-based strategy worker that fails closed | Accepted |

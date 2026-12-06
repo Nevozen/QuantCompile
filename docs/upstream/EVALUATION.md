@@ -95,5 +95,5 @@ QuantCompile UI follows PLAN.md §8.
 | S0-B | Strategy specification schema and AlphaSpec interop | Complete: [report](../spikes/S0-B-strategy-specification.md) |
 | S0-C | Host-agent workflow: MCP, Codex, Claude | Pending |
 | S0-D | Engine semantics against golden fixtures | Complete: [report](../spikes/S0-D-engine-semantics.md) |
-| S0-E | Isolated worker | Pending |
+| S0-E | Isolated worker | Complete: [report](../spikes/S0-E-worker-isolation.md) |
 | S0-F | Integration decisions, ADRs and license inventory | In progress (this register, inventory and report) |

@@ -79,7 +79,7 @@ dependency is adopted through an ADR (pypdf: [ADR-0002](../adr/0002-pdf-text-ext
 |---|---|---|---|
 | vectorbt | 1.2.2 | Apache-2.0 WITH Commons-Clause-1.0 | S0-D oracle only, inside `spikes/engine-oracle` |
 | vectorbt's 67 transitive dependencies | pinned with hashes in `spikes/engine-oracle/requirements.txt` | as published (numpy, pandas, scipy, numba, scikit-learn, matplotlib, plotly and others) | S0-D oracle only |
-| python:3.13.18-slim-bookworm | digest `f0fa218d5b06` | CPython (PSF-2.0) and Debian packages under their own licenses | Oracle base image, built and run locally |
+| python:3.13.18-slim-bookworm | digest `f0fa218d5b06` | CPython (PSF-2.0) and Debian packages under their own licenses | Oracle base image and S0-E worker image, run locally and in CI |
 
 Using vectorbt to evaluate semantics is not selling it; it is never imported by QuantCompile code,
 bundled or used to produce user-facing results.
