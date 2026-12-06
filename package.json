@@ -1,0 +1,19 @@
+{
+  "name": "quantcompile-workspace",
+  "private": true,
+  "description": "QuantCompile JavaScript workspace root (not a distributable package).",
+  "license": "MIT",
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": ">=24.14 <25"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @quantcompile/web dev",
+    "build": "pnpm --filter @quantcompile/web build",
+    "typecheck": "pnpm --filter @quantcompile/web typecheck",
+    "test": "pnpm --filter @quantcompile/web test",
+    "generate:api": "pnpm --filter @quantcompile/web generate:api",
+    "format": "pnpm --filter @quantcompile/web format",
+    "format:check": "pnpm --filter @quantcompile/web format:check"
+  }
+}
