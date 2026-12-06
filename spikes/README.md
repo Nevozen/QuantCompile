@@ -8,6 +8,7 @@ proper location in a later phase, with its own tests.
 | Spike | Module | Tests | Report |
 |---|---|---|---|
 | S0-A paper extraction | `quantcompile_spikes.paper_extraction` | `tests/test_paper_extraction.py` | `docs/spikes/S0-A-paper-extraction.md` |
+| S0-B strategy specification | `quantcompile_spikes.strategy_spec` | `tests/test_strategy_spec.py`, `tests/test_alphaspec_export.py` | `docs/spikes/S0-B-strategy-specification.md` |
 
 Run all spike tests from the repository root:
 
