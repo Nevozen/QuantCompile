@@ -39,8 +39,11 @@ Verification status on 2026-12-06:
 | Codex app-server: initialize, account read, thread and turn start, events, interrupt | Verified on Windows |
 | Codex app-server: model reply and approval round trip | Verified on Windows (approval request declined, command not run) |
 | Codex calling a QuantCompile MCP tool | Verified; non-interactive `exec` needs `default_tools_approval_mode` for the server |
-| Claude Agent SDK with API key | Pending: not authorized, no key |
-| Claude Code with the QuantCompile MCP server | Pending: not authorized |
+| Claude Agent SDK with API key | Deferred by the maintainer (2026-12-06); not verified |
+| Claude Code with the QuantCompile MCP server | Deferred by the maintainer (2026-12-06); not verified |
+
+On 2026-12-06 the maintainer decided not to pursue Claude verification for now. Claude stays
+unverified and unadvertised until that decision is revisited; Phase 0 closes with this item open.
 | Python to Node sidecar supervision | Verified (tests in CI) |
 
 ## Alternatives considered

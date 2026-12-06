@@ -88,8 +88,8 @@ Verified in Anthropic's documentation (code.claude.com, retrieved 2026-12-06):
   bundled under the MIT license.
 - The Claude Code binary must be used as published, without modification.
 
-Not run: the API-key SDK flow and the Claude Code external-MCP flow (not authorized, no key).
-Both are **pending verification**.
+Not run: the API-key SDK flow and the Claude Code external-MCP flow. On 2026-12-06 the maintainer
+deferred Claude verification, so both remain **unverified** and are not offered as working paths.
 
 ## Python to Node sidecar
 
