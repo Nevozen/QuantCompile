@@ -1,0 +1,160 @@
+{
+  "golden_version": 1,
+  "id": "flat_price_costs",
+  "description": "Fees and slippage on a flat price: the round trip loses exactly the costs.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "10110.1",
+    "fee_bps": "10",
+    "slippage_bps": "100",
+    "position_fraction": "1",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-04T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    }
+  ],
+  "signals": {
+    "entry": [
+      true,
+      false,
+      false,
+      false
+    ],
+    "exit": [
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "succeeded",
+    "fills": [
+      {
+        "bar": 1,
+        "side": "buy",
+        "price": "101",
+        "quantity": "100",
+        "notional": "10100",
+        "fee": "10.1",
+        "slippage_cost": "100"
+      },
+      {
+        "bar": 2,
+        "side": "sell",
+        "price": "99",
+        "quantity": "100",
+        "notional": "9900",
+        "fee": "9.9",
+        "slippage_cost": "100"
+      }
+    ],
+    "trades": [
+      {
+        "entry_bar": 1,
+        "exit_bar": 2,
+        "pnl": "-220"
+      }
+    ],
+    "cash": [
+      "10110.1",
+      "0",
+      "9890.1",
+      "9890.1"
+    ],
+    "position": [
+      "0",
+      "100",
+      "0",
+      "0"
+    ],
+    "equity": [
+      "10110.1",
+      "10000",
+      "9890.1",
+      "9890.1"
+    ],
+    "final": {
+      "cash": "9890.1",
+      "quantity": "0",
+      "equity": "9890.1"
+    },
+    "warnings": [],
+    "metrics": {
+      "total_return": {
+        "value": "-0.02176041780002176041780002176",
+        "reason": null
+      },
+      "max_drawdown": {
+        "value": "0.02176041780002176041780002176",
+        "reason": null
+      },
+      "trade_count": {
+        "value": 1,
+        "reason": null
+      },
+      "fill_count": {
+        "value": 2,
+        "reason": null
+      },
+      "win_rate": {
+        "value": "0",
+        "reason": null
+      },
+      "profit_factor": {
+        "value": "0",
+        "reason": null
+      },
+      "total_fees": {
+        "value": "20",
+        "reason": null
+      },
+      "total_slippage_cost": {
+        "value": "200",
+        "reason": null
+      },
+      "turnover": {
+        "value": "1.97821980000197821980000197822",
+        "reason": null
+      }
+    }
+  },
+  "derivation": [
+    "Fee rate 10 bps = 0.001; slippage 100 bps = 0.01. Buy price = 100 x 1.01 = 101.",
+    "Budget 10110.1 commits fee and notional: notional = 10110.1 / 1.001 = 10100, fee = 10.1, quantity = 10100 / 101 = 100.",
+    "Sell price = 100 x 0.99 = 99; notional 9900; fee 9.9; cash = 9890.1.",
+    "P&L = (9900 - 9.9) - (10100 + 10.1) = -220 = fees 20 + slippage 200. Total return = -220 / 10110.1; the same value is the maximum drawdown.",
+    "Profit factor = gross wins 0 / gross losses 220 = 0. Turnover = (10100 + 9900) / 10110.1."
+  ]
+}

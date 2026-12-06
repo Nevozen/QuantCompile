@@ -1,0 +1,100 @@
+{
+  "golden_version": 1,
+  "id": "signal_on_last_bar",
+  "description": "A signal on the final bar has no next bar to fill on and is reported.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "1",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    }
+  ],
+  "signals": {
+    "entry": [
+      false,
+      false,
+      true
+    ],
+    "exit": [
+      false,
+      false,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "succeeded",
+    "fills": [],
+    "trades": [],
+    "cash": [
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "position": [
+      "0",
+      "0",
+      "0"
+    ],
+    "equity": [
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "final": {
+      "cash": "1000",
+      "quantity": "0",
+      "equity": "1000"
+    },
+    "warnings": [
+      {
+        "code": "unfilled_signal_at_end",
+        "bar": 2
+      }
+    ],
+    "metrics": {
+      "total_return": {
+        "value": "0",
+        "reason": null
+      },
+      "fill_count": {
+        "value": 0,
+        "reason": null
+      },
+      "trade_count": {
+        "value": 0,
+        "reason": null
+      }
+    }
+  },
+  "derivation": [
+    "The entry at bar 2's close would fill at bar 3's open, which does not exist."
+  ]
+}

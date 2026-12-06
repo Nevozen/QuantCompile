@@ -1,0 +1,175 @@
+{
+  "golden_version": 1,
+  "id": "next_open_fill",
+  "description": "An entry signal at a bar's close fills at the next bar's open, not at the signal close.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "1",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "101",
+      "low": "99",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "105",
+      "low": "99",
+      "close": "104"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "125",
+      "high": "132",
+      "low": "124",
+      "close": "130"
+    },
+    {
+      "timestamp": "2024-01-04T00:00:00Z",
+      "open": "130",
+      "high": "136",
+      "low": "129",
+      "close": "135"
+    },
+    {
+      "timestamp": "2024-01-05T00:00:00Z",
+      "open": "150",
+      "high": "151",
+      "low": "139",
+      "close": "140"
+    }
+  ],
+  "signals": {
+    "entry": [
+      false,
+      true,
+      false,
+      false,
+      false
+    ],
+    "exit": [
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "succeeded",
+    "fills": [
+      {
+        "bar": 2,
+        "side": "buy",
+        "price": "125",
+        "quantity": "8",
+        "notional": "1000",
+        "fee": "0",
+        "slippage_cost": "0"
+      },
+      {
+        "bar": 4,
+        "side": "sell",
+        "price": "150",
+        "quantity": "8",
+        "notional": "1200",
+        "fee": "0",
+        "slippage_cost": "0"
+      }
+    ],
+    "trades": [
+      {
+        "entry_bar": 2,
+        "exit_bar": 4,
+        "pnl": "200"
+      }
+    ],
+    "cash": [
+      "1000",
+      "1000",
+      "0",
+      "0",
+      "1200"
+    ],
+    "position": [
+      "0",
+      "0",
+      "8",
+      "8",
+      "0"
+    ],
+    "equity": [
+      "1000",
+      "1000",
+      "1040",
+      "1080",
+      "1200"
+    ],
+    "final": {
+      "cash": "1200",
+      "quantity": "0",
+      "equity": "1200"
+    },
+    "warnings": [],
+    "metrics": {
+      "total_return": {
+        "value": "0.2",
+        "reason": null
+      },
+      "max_drawdown": {
+        "value": "0",
+        "reason": null
+      },
+      "trade_count": {
+        "value": 1,
+        "reason": null
+      },
+      "fill_count": {
+        "value": 2,
+        "reason": null
+      },
+      "win_rate": {
+        "value": "1",
+        "reason": null
+      },
+      "profit_factor": {
+        "value": null,
+        "reason": "no_losing_trades"
+      },
+      "total_fees": {
+        "value": "0",
+        "reason": null
+      },
+      "total_slippage_cost": {
+        "value": "0",
+        "reason": null
+      },
+      "turnover": {
+        "value": "2.2",
+        "reason": null
+      },
+      "cagr": {
+        "value": null,
+        "reason": "insufficient_duration"
+      }
+    }
+  },
+  "derivation": [
+    "The entry signal is computed at bar 1's close (104) and fills at bar 2's open, 125.",
+    "Quantity = 1000 / 125 = 8; cash 0. Equity at closes: 1000, 1000, 8 x 130 = 1040, 8 x 135 = 1080.",
+    "The exit signal at bar 3's close fills at bar 4's open: 8 x 150 = 1200.",
+    "Total return = 1200 / 1000 - 1 = 0.2. Turnover = (1000 + 1200) / 1000 = 2.2. Four returns are shorter than one year, so CAGR is undefined."
+  ]
+}

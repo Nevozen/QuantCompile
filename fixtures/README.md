@@ -12,6 +12,7 @@ distributed under the repository's MIT license.
 | `datasets/synthetic/syn-usd-1d.manifest.json` | Provenance manifest: generator name/version, PRNG, every parameter, row count, timestamp convention and SHA-256 of the CSV. |
 | `papers/synthetic-sma-crossover.pdf` | Three-page synthetic paper describing a 20/50-day SMA crossover. Printed page labels 12 to 14. It deliberately omits costs, slippage, initial capital and missing-bar fills, and reports no results. |
 | `papers/synthetic-sma-crossover.manifest.json` | SHA-256, page labels, renderer version and the anchored statements with their pages. |
+| `golden/engine/` | 14 hand-calculated engine cases (fills, costs, equity, warnings, rejections, metrics) with written derivations; see its README. Not generated. |
 | `specifications/synthetic-sma-crossover.spec.json` | Hand-written sample specification drafted from the paper; status `needs_review` with pending cost assumptions. Not generated; tests check it against the paper and the draft schema. |
 | `src/quantcompile_fixtures/` | Generators (`ohlcv.py`, `paper.py`), the fixture registry (`catalog.py`) and the `qc-fixtures` command. |
 

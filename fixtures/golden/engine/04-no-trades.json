@@ -1,0 +1,131 @@
+{
+  "golden_version": 1,
+  "id": "no_trades",
+  "description": "Without signals, equity is constant; ratio statistics are undefined rather than zero.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "1",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    }
+  ],
+  "signals": {
+    "entry": [
+      false,
+      false,
+      false
+    ],
+    "exit": [
+      false,
+      false,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "succeeded",
+    "fills": [],
+    "trades": [],
+    "cash": [
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "position": [
+      "0",
+      "0",
+      "0"
+    ],
+    "equity": [
+      "1000",
+      "1000",
+      "1000"
+    ],
+    "final": {
+      "cash": "1000",
+      "quantity": "0",
+      "equity": "1000"
+    },
+    "warnings": [],
+    "metrics": {
+      "total_return": {
+        "value": "0",
+        "reason": null
+      },
+      "max_drawdown": {
+        "value": "0",
+        "reason": null
+      },
+      "volatility_annualized": {
+        "value": "0",
+        "reason": null
+      },
+      "sharpe": {
+        "value": null,
+        "reason": "zero_variance"
+      },
+      "sortino": {
+        "value": null,
+        "reason": "zero_downside_deviation"
+      },
+      "cagr": {
+        "value": null,
+        "reason": "insufficient_duration"
+      },
+      "trade_count": {
+        "value": 0,
+        "reason": null
+      },
+      "fill_count": {
+        "value": 0,
+        "reason": null
+      },
+      "win_rate": {
+        "value": null,
+        "reason": "no_closed_trades"
+      },
+      "profit_factor": {
+        "value": null,
+        "reason": "no_closed_trades"
+      },
+      "total_fees": {
+        "value": "0",
+        "reason": null
+      },
+      "turnover": {
+        "value": "0",
+        "reason": null
+      }
+    }
+  },
+  "derivation": [
+    "Returns are 0 and 0: standard deviation 0, so volatility is 0 while Sharpe (zero variance) and Sortino (zero downside deviation) are undefined."
+  ]
+}

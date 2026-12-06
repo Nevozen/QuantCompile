@@ -1,0 +1,71 @@
+{
+  "golden_version": 1,
+  "id": "signal_during_warmup",
+  "description": "A signal before the warm-up period ends rejects the run.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "1",
+    "warmup_bars": 2,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-04T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    }
+  ],
+  "signals": {
+    "entry": [
+      false,
+      true,
+      false,
+      false
+    ],
+    "exit": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "rejected",
+    "error": {
+      "code": "signal_during_warmup",
+      "bar": 1
+    }
+  },
+  "derivation": [
+    "With warmup_bars = 2, bars 0 and 1 cannot carry signals; a signal there indicates insufficient history or look-ahead."
+  ]
+}

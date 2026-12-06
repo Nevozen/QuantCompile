@@ -1,0 +1,145 @@
+{
+  "golden_version": 1,
+  "id": "fractional_position",
+  "description": "A position fraction of 0.5 commits half of the available cash.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "0.5",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "101",
+      "low": "99",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "110",
+      "high": "111",
+      "low": "109",
+      "close": "110"
+    },
+    {
+      "timestamp": "2024-01-04T00:00:00Z",
+      "open": "120",
+      "high": "121",
+      "low": "119",
+      "close": "120"
+    }
+  ],
+  "signals": {
+    "entry": [
+      true,
+      false,
+      false,
+      false
+    ],
+    "exit": [
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "succeeded",
+    "fills": [
+      {
+        "bar": 1,
+        "side": "buy",
+        "price": "100",
+        "quantity": "5",
+        "notional": "500",
+        "fee": "0",
+        "slippage_cost": "0"
+      },
+      {
+        "bar": 2,
+        "side": "sell",
+        "price": "110",
+        "quantity": "5",
+        "notional": "550",
+        "fee": "0",
+        "slippage_cost": "0"
+      }
+    ],
+    "trades": [
+      {
+        "entry_bar": 1,
+        "exit_bar": 2,
+        "pnl": "50"
+      }
+    ],
+    "cash": [
+      "1000",
+      "500",
+      "1050",
+      "1050"
+    ],
+    "position": [
+      "0",
+      "5",
+      "0",
+      "0"
+    ],
+    "equity": [
+      "1000",
+      "1000",
+      "1050",
+      "1050"
+    ],
+    "final": {
+      "cash": "1050",
+      "quantity": "0",
+      "equity": "1050"
+    },
+    "warnings": [],
+    "metrics": {
+      "total_return": {
+        "value": "0.05",
+        "reason": null
+      },
+      "turnover": {
+        "value": "1.05",
+        "reason": null
+      },
+      "trade_count": {
+        "value": 1,
+        "reason": null
+      },
+      "win_rate": {
+        "value": "1",
+        "reason": null
+      },
+      "profit_factor": {
+        "value": null,
+        "reason": "no_losing_trades"
+      },
+      "max_drawdown": {
+        "value": "0",
+        "reason": null
+      }
+    }
+  },
+  "derivation": [
+    "Budget = 0.5 x 1000 = 500: buy 5 at 100, keeping 500 in cash.",
+    "Sell 5 at 110 = 550: cash 1050, total return 0.05."
+  ]
+}

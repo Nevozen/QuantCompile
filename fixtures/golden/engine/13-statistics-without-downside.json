@@ -1,0 +1,149 @@
+{
+  "golden_version": 1,
+  "id": "statistics_without_downside",
+  "description": "Returns 2%, 0%, 2%, 0%: closed-form volatility and Sharpe; Sortino undefined.",
+  "tolerance": "1e-20",
+  "config": {
+    "initial_cash": "1000",
+    "fee_bps": "0",
+    "slippage_bps": "0",
+    "position_fraction": "1",
+    "warmup_bars": 0,
+    "bar_interval_seconds": 86400,
+    "periods_per_year": 365,
+    "risk_free_rate": "0",
+    "missing_bar_policy": "warn"
+  },
+  "bars": [
+    {
+      "timestamp": "2024-01-01T00:00:00Z",
+      "open": "100",
+      "high": "100",
+      "low": "100",
+      "close": "100"
+    },
+    {
+      "timestamp": "2024-01-02T00:00:00Z",
+      "open": "100",
+      "high": "102",
+      "low": "100",
+      "close": "102"
+    },
+    {
+      "timestamp": "2024-01-03T00:00:00Z",
+      "open": "102",
+      "high": "102",
+      "low": "102",
+      "close": "102"
+    },
+    {
+      "timestamp": "2024-01-04T00:00:00Z",
+      "open": "102",
+      "high": "104.04",
+      "low": "102",
+      "close": "104.04"
+    },
+    {
+      "timestamp": "2024-01-05T00:00:00Z",
+      "open": "104.04",
+      "high": "104.04",
+      "low": "104.04",
+      "close": "104.04"
+    }
+  ],
+  "signals": {
+    "entry": [
+      true,
+      false,
+      false,
+      false,
+      false
+    ],
+    "exit": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "expected": {
+    "outcome": "succeeded",
+    "fills": [
+      {
+        "bar": 1,
+        "side": "buy",
+        "price": "100",
+        "quantity": "10",
+        "notional": "1000",
+        "fee": "0",
+        "slippage_cost": "0"
+      }
+    ],
+    "trades": [],
+    "cash": [
+      "1000",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "position": [
+      "0",
+      "10",
+      "10",
+      "10",
+      "10"
+    ],
+    "equity": [
+      "1000",
+      "1020",
+      "1020",
+      "1040.4",
+      "1040.4"
+    ],
+    "final": {
+      "cash": "0",
+      "quantity": "10",
+      "equity": "1040.4"
+    },
+    "warnings": [
+      {
+        "code": "open_position_at_end",
+        "bar": 4
+      }
+    ],
+    "metrics": {
+      "total_return": {
+        "value": "0.0404",
+        "reason": null
+      },
+      "max_drawdown": {
+        "value": "0",
+        "reason": null
+      },
+      "volatility_annualized": {
+        "value": "0.2206052281036572955921104",
+        "reason": null
+      },
+      "sharpe": {
+        "value": "16.5453921077742971694082821",
+        "reason": null
+      },
+      "sortino": {
+        "value": null,
+        "reason": "zero_downside_deviation"
+      },
+      "cagr": {
+        "value": null,
+        "reason": "insufficient_duration"
+      }
+    }
+  },
+  "derivation": [
+    "Equity 1000, 1020, 1020, 1040.4, 1040.4 gives returns 0.02, 0, 0.02, 0; mean 0.01.",
+    "Sample variance = 4 x 0.01^2 / 3, so sd = 0.01 x sqrt(4/3); volatility = sd x sqrt(365) = sqrt(1460/3) / 100.",
+    "Sharpe = mean / sd x sqrt(365) = sqrt(3)/2 x sqrt(365) = sqrt(1095) / 2.",
+    "No negative return: downside deviation 0, Sortino undefined."
+  ]
+}
