@@ -11,6 +11,7 @@ from quantcompile.api.app import create_app
 from quantcompile.api.security import AccessPolicy
 from quantcompile.application.bootstrap import open_application
 from quantcompile.config import Settings
+from quantcompile.strategies.signals import SMA_SOURCE
 from quantcompile.workspace import Workspace
 
 TOKEN = "test-launch-token"
@@ -64,3 +65,31 @@ def approved_example(client: TestClient) -> tuple[str, str]:
     )
     assert approval.status_code == 200, approval.text
     return project_id, approval.json()["id"]
+
+
+@pytest.fixture
+def example_run(
+    client: TestClient, approved_example: tuple[str, str]
+) -> tuple[str, dict[str, str]]:
+    """The built-in strategy is approved, not the run."""
+    project, revision = approved_example
+    root = f"/api/v1/projects/{project}"
+    [dataset] = client.get(f"{root}/datasets").json()["items"]
+    strategy = client.post(
+        f"{root}/strategies",
+        json={"specification_revision_id": revision, "base_version": 0, "source": SMA_SOURCE},
+    ).json()
+    reviewed = client.post(
+        f"{root}/strategies/{strategy['id']}/review",
+        json={
+            "reviewer": "Fixture",
+            "decision": "approved",
+            "content_sha256": strategy["content_sha256"],
+        },
+    )
+    assert reviewed.status_code == 200, reviewed.text
+    return f"{root}/runs", {
+        "strategy_id": strategy["id"],
+        "dataset_id": dataset["id"],
+        "initial_cash": "10000",
+    }

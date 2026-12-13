@@ -7,6 +7,7 @@ import { useDatasets } from "../api/datasets";
 import { usePapers } from "../api/papers";
 import { useDeleteProject, useProject, useUpdateProject } from "../api/queries";
 import { useSpecifications } from "../api/research";
+import { useRuns } from "../api/runs";
 import { Dialog } from "../components/Dialog";
 import { ProjectForm } from "../components/ProjectForm";
 import { ErrorState, LoadingState } from "../components/states";
@@ -111,6 +112,7 @@ export function ProjectPage() {
   const papers = usePapers(projectId);
   const specifications = useSpecifications(projectId);
   const datasets = useDatasets(projectId);
+  const runs = useRuns(projectId);
 
   if (project.isPending) return <LoadingState label="Loading project…" />;
   if (project.isError) {
@@ -175,6 +177,29 @@ export function ProjectPage() {
           empty="Import OHLCV bars from a local CSV."
         />
       </div>
+      {runs.data && (
+        <div className="mb-4">
+          <Section title="Recent backtests">
+            {runs.data.items.length ? (
+              runs.data.items.slice(0, 3).map(({ job, plan }) => (
+                <Link
+                  key={job.id}
+                  className="block py-1 text-sm underline"
+                  to={`/projects/${encodeURIComponent(projectId)}/backtests?run=${job.id}`}
+                >
+                  {plan.dataset.symbol} / v{plan.strategy_version} / {job.milestone ?? job.state} /{" "}
+                  {job.state} / {formatDateTime(job.created_at)}
+                </Link>
+              ))
+            ) : (
+              <p className="text-sm">
+                Review the assumptions in a specification, approve a code version and select a
+                dataset to run your first backtest.
+              </p>
+            )}
+          </Section>
+        </div>
+      )}
       <Section title="Details">
         <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
           <dt className="text-zinc-500">Created</dt>

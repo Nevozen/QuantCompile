@@ -25,4 +25,5 @@ def get_session(workspace: WorkspaceDep) -> Iterator[Session]:
         yield session
 
 
-SessionDep = Annotated[Session, Depends(get_session)]
+# Commit before sending the response: an immediate UI refetch must see the saved revision.
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]

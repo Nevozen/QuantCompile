@@ -1,4 +1,5 @@
 import {
+  ChartNoAxesCombined,
   CodeXml,
   Database,
   FileText,
@@ -26,6 +27,7 @@ export const projectSections: { path: string; label: string; icon: NavItem["icon
   { path: "specifications", label: "Specifications", icon: ListChecks },
   { path: "strategies", label: "Strategies", icon: CodeXml },
   { path: "datasets", label: "Datasets", icon: Database },
+  { path: "backtests", label: "Backtests", icon: ChartNoAxesCombined },
 ];
 
 function NavEntry({ item }: { item: NavItem }) {

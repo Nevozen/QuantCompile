@@ -32,7 +32,7 @@ export function Dialog({ title, open, onClose, children }: DialogProps) {
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-zinc-950/40 p-4 pt-[12vh]">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-zinc-950/40 p-4 pt-[6vh]">
       <div
         ref={panel}
         role="dialog"

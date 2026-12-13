@@ -105,7 +105,10 @@ def isolated(payload: bytes, rows: int, cancel: threading.Event) -> bytes:
     output = bytearray()
     overflow = threading.Event()
     try:
-        with tempfile.TemporaryFile() as stdin:
+        # An ordinary Docker CLI profile may inject its configured proxy URLs into containers.
+        # Use the resolved local endpoint with an empty client profile and no host mounts.
+        with tempfile.TemporaryDirectory() as profile, tempfile.TemporaryFile() as stdin:
+            command[1:1] = ["--config", profile]
             stdin.write(payload)
             stdin.seek(0)
             if cancel.is_set():

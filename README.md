@@ -2,13 +2,13 @@
 
 > Compile quant research into testable trading strategies.
 
-QuantCompile is a planned local-first, agent-agnostic quantitative research workspace. Its goal
+QuantCompile is a local-first, agent-agnostic quantitative research workspace. Its goal
 is to turn trading research papers into evidence-linked strategy specifications, reviewed strategy
 code, independently executed deterministic backtests and transparent validation reports.
 
 ## Status
 
-**Phase 2 (deterministic engine) is in progress.**
+**Phase 2 (deterministic engine) is complete.**
 See [PLAN.md](PLAN.md) for milestones and acceptance gates and [AGENTS.md](AGENTS.md) for the
 contributor and coding-agent workflow.
 
@@ -26,9 +26,11 @@ What works today, locally and without any AI provider:
   SMA example works offline; other code requires local Linux containers.
 - [Trusted spot engine](docs/methodology/spot-v1.md) with next-open fills, fees, slippage,
   marked equity, a buy-and-hold comparison and reasoned undefined statistics.
+- Persistent backtests with reviewed inputs, progress, cancellation, equity and drawdown
+  plots, fill and trade logs, warnings and run manifests.
 
-Not available yet: running backtests from the workspace, validation, exports and AI agent
-connections (Phases 2 to 4). QuantCompile is research software. It is not investment advice, it
+Not available yet: validation, exports and AI agent connections (Phases 3 and 4).
+QuantCompile is research software. It is not investment advice, it
 does not guarantee that any strategy is profitable, and the MVP will not place real orders.
 
 ## Principles
@@ -133,6 +135,26 @@ For custom Python, start a local Linux Docker engine and follow **Settings → S
 to pull the pinned Python image. No user-provided source runs on the host. The worker receives
 only the selected bars and parameters; it cannot supply performance figures. See the
 [signal contract and limitations](docs/adr/0013-strategy-versions.md).
+
+## Running the offline example
+
+After approving the unchanged built-in strategy, click **Configure backtest**. Choose the
+bundled SYN/USD 1d dataset, keep 10,000 starting cash and leave dates, fee, slippage and
+fraction blank to use the complete series and approved 10/5 bps costs and full sizing. Review
+the exact inputs and approve the run. No model or Docker connection is needed for this example.
+
+Open **Backtests** to cancel active attempts or revisit any completed run. With the default
+synthetic inputs expect 731 bars, 9 fills, 4 closed trades and an open position marked at the
+final close. Ending equity rounds to 14,993.94. The comparable buy-and-hold ends higher.
+These are independent calculations on fictitious data, **not** reported paper findings.
+Use the chart sliders to inspect bars. Excess return is in percentage points (pp).
+
+![Built-in synthetic example compared with buy and hold](docs/methodology/spot-v1-example.png)
+
+Only continuous synthetic or crypto spot series matching the specification are executable.
+Each attempt requires fresh approval. A gap never gets a substitute price. Statistics use the
+[documented conventions](docs/methodology/spot-v1.md). A large history can take several
+seconds to calculate and load. See [review and recovery](docs/adr/0014-reviewed-backtests.md).
 
 ## Checks
 

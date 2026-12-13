@@ -251,6 +251,54 @@
         "title": "ApprovalRequest",
         "type": "object"
       },
+      "Backtest": {
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/Job"
+          },
+          "manifest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunManifest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan": {
+            "$ref": "#/components/schemas/RunPlan"
+          }
+        },
+        "required": [
+          "job",
+          "plan",
+          "manifest"
+        ],
+        "title": "Backtest",
+        "type": "object"
+      },
+      "Backtests": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Backtest"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Backtests",
+        "type": "object"
+      },
       "Body_import_dataset_api_v1_projects__project_id__datasets_post": {
         "properties": {
           "declaration": {
@@ -602,6 +650,115 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "Execution": {
+        "additionalProperties": false,
+        "properties": {
+          "bar_interval_seconds": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 604800.0,
+            "title": "Bar Interval Seconds",
+            "type": "integer"
+          },
+          "fee_bps": {
+            "title": "Fee Bps",
+            "type": "string"
+          },
+          "initial_cash": {
+            "title": "Initial Cash",
+            "type": "string"
+          },
+          "missing_bar_policy": {
+            "enum": [
+              "warn",
+              "stop"
+            ],
+            "title": "Missing Bar Policy",
+            "type": "string"
+          },
+          "position_fraction": {
+            "title": "Position Fraction",
+            "type": "string"
+          },
+          "risk_free_rate": {
+            "title": "Risk Free Rate",
+            "type": "string"
+          },
+          "slippage_bps": {
+            "title": "Slippage Bps",
+            "type": "string"
+          },
+          "warmup_bars": {
+            "minimum": 0.0,
+            "title": "Warmup Bars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "initial_cash",
+          "fee_bps",
+          "slippage_bps",
+          "position_fraction",
+          "warmup_bars",
+          "bar_interval_seconds",
+          "risk_free_rate",
+          "missing_bar_policy"
+        ],
+        "title": "Execution",
+        "type": "object"
+      },
+      "Fill": {
+        "properties": {
+          "bar": {
+            "title": "Bar",
+            "type": "integer"
+          },
+          "fee": {
+            "title": "Fee",
+            "type": "string"
+          },
+          "notional": {
+            "title": "Notional",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "slippage_cost": {
+            "title": "Slippage Cost",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bar",
+          "timestamp",
+          "side",
+          "quantity",
+          "price",
+          "notional",
+          "fee",
+          "slippage_cost"
+        ],
+        "title": "Fill",
+        "type": "object"
+      },
       "Gap": {
         "properties": {
           "first_missing": {
@@ -823,6 +980,58 @@
           "max_csv_rows"
         ],
         "title": "Limits",
+        "type": "object"
+      },
+      "Metric": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "Metric",
+        "type": "object"
+      },
+      "Notice": {
+        "properties": {
+          "bar": {
+            "title": "Bar",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "bar"
+        ],
+        "title": "Notice",
         "type": "object"
       },
       "Page": {
@@ -1122,6 +1331,110 @@
         "title": "PaperUpdate",
         "type": "object"
       },
+      "Point": {
+        "properties": {
+          "cash": {
+            "title": "Cash",
+            "type": "string"
+          },
+          "drawdown": {
+            "title": "Drawdown",
+            "type": "string"
+          },
+          "entry": {
+            "title": "Entry",
+            "type": "boolean"
+          },
+          "equity": {
+            "title": "Equity",
+            "type": "string"
+          },
+          "exit": {
+            "title": "Exit",
+            "type": "boolean"
+          },
+          "period_return": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Return"
+          },
+          "position": {
+            "title": "Position",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp",
+          "cash",
+          "position",
+          "equity",
+          "drawdown",
+          "period_return",
+          "entry",
+          "exit"
+        ],
+        "title": "Point",
+        "type": "object"
+      },
+      "Portfolio": {
+        "properties": {
+          "fills": {
+            "items": {
+              "$ref": "#/components/schemas/Fill"
+            },
+            "title": "Fills",
+            "type": "array"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "title": "Trades",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "points",
+          "fills",
+          "trades",
+          "warnings",
+          "metrics"
+        ],
+        "title": "Portfolio",
+        "type": "object"
+      },
       "PreviewBar": {
         "properties": {
           "close": {
@@ -1297,6 +1610,27 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "Results": {
+        "properties": {
+          "benchmark": {
+            "$ref": "#/components/schemas/Portfolio"
+          },
+          "excess_total_return": {
+            "title": "Excess Total Return",
+            "type": "string"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/Portfolio"
+          }
+        },
+        "required": [
+          "strategy",
+          "benchmark",
+          "excess_total_return"
+        ],
+        "title": "Results",
+        "type": "object"
+      },
       "RevisionCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1317,6 +1651,433 @@
           "base_revision"
         ],
         "title": "RevisionCreate",
+        "type": "object"
+      },
+      "RunApproval": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_id": {
+            "format": "uuid",
+            "title": "Approval Id",
+            "type": "string"
+          },
+          "approved_by": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Approved By",
+            "type": "string"
+          },
+          "content_sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "request": {
+            "$ref": "#/components/schemas/RunRequest"
+          }
+        },
+        "required": [
+          "request",
+          "approval_id",
+          "expires_at",
+          "content_sha256",
+          "approved_by"
+        ],
+        "title": "RunApproval",
+        "type": "object"
+      },
+      "RunManifest": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_sha256": {
+            "title": "Approval Sha256",
+            "type": "string"
+          },
+          "approved_at": {
+            "format": "date-time",
+            "title": "Approved At",
+            "type": "string"
+          },
+          "approved_by": {
+            "title": "Approved By",
+            "type": "string"
+          },
+          "bars": {
+            "title": "Bars",
+            "type": "integer"
+          },
+          "inputs_sha256": {
+            "title": "Inputs Sha256",
+            "type": "string"
+          },
+          "results_sha256": {
+            "title": "Results Sha256",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "run_id",
+          "approved_by",
+          "approved_at",
+          "approval_sha256",
+          "inputs_sha256",
+          "results_sha256",
+          "bars",
+          "versions"
+        ],
+        "title": "RunManifest",
+        "type": "object"
+      },
+      "RunPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "benchmark": {
+            "default": "buy_and_hold",
+            "title": "Benchmark",
+            "type": "string"
+          },
+          "csv_sha256": {
+            "title": "Csv Sha256",
+            "type": "string"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetImport"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "engine": {
+            "default": "quantcompile-spot-v1",
+            "title": "Engine",
+            "type": "string"
+          },
+          "execution": {
+            "$ref": "#/components/schemas/Execution"
+          },
+          "fill_time": {
+            "default": "next_bar_open",
+            "title": "Fill Time",
+            "type": "string"
+          },
+          "forced_liquidation": {
+            "default": false,
+            "title": "Forced Liquidation",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overrides": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "paper_sha256": {
+            "title": "Paper Sha256",
+            "type": "string"
+          },
+          "parquet_sha256": {
+            "title": "Parquet Sha256",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "report_sha256": {
+            "title": "Report Sha256",
+            "type": "string"
+          },
+          "research_mode": {
+            "title": "Research Mode",
+            "type": "string"
+          },
+          "runtime": {
+            "title": "Runtime",
+            "type": "string"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "null"
+          },
+          "signal_time": {
+            "default": "bar_close",
+            "title": "Signal Time",
+            "type": "string"
+          },
+          "source_sha256": {
+            "title": "Source Sha256",
+            "type": "string"
+          },
+          "specification_revision_id": {
+            "title": "Specification Revision Id",
+            "type": "string"
+          },
+          "specification_sha256": {
+            "title": "Specification Sha256",
+            "type": "string"
+          },
+          "split": {
+            "default": "full_window",
+            "title": "Split",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "strategy_id": {
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "strategy_sha256": {
+            "title": "Strategy Sha256",
+            "type": "string"
+          },
+          "strategy_version": {
+            "title": "Strategy Version",
+            "type": "integer"
+          },
+          "worker_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worker Image"
+          }
+        },
+        "required": [
+          "project_id",
+          "strategy_id",
+          "strategy_version",
+          "strategy_sha256",
+          "source_sha256",
+          "runtime",
+          "worker_image",
+          "specification_revision_id",
+          "specification_sha256",
+          "paper_sha256",
+          "name",
+          "research_mode",
+          "assumptions",
+          "dataset_id",
+          "dataset",
+          "csv_sha256",
+          "parquet_sha256",
+          "report_sha256",
+          "start",
+          "end",
+          "execution",
+          "overrides"
+        ],
+        "title": "RunPlan",
+        "type": "object"
+      },
+      "RunPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "review": {
+            "$ref": "#/components/schemas/RunReview"
+          }
+        },
+        "required": [
+          "review",
+          "content_sha256"
+        ],
+        "title": "RunPreview",
+        "type": "object"
+      },
+      "RunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "fee_bps": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 10000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Bps"
+          },
+          "initial_cash": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Initial Cash"
+          },
+          "missing_bar_policy": {
+            "default": "warn",
+            "enum": [
+              "warn",
+              "stop"
+            ],
+            "title": "Missing Bar Policy",
+            "type": "string"
+          },
+          "position_fraction": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Fraction"
+          },
+          "risk_free_rate": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Risk Free Rate"
+          },
+          "slippage_bps": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 10000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slippage Bps"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "strategy_id": {
+            "title": "Strategy Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy_id",
+          "dataset_id",
+          "initial_cash"
+        ],
+        "title": "RunRequest",
+        "type": "object"
+      },
+      "RunReview": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_id": {
+            "format": "uuid",
+            "title": "Approval Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/RunPlan"
+          }
+        },
+        "required": [
+          "approval_id",
+          "expires_at",
+          "plan"
+        ],
+        "title": "RunReview",
         "type": "object"
       },
       "Specification": {
@@ -1987,6 +2748,29 @@
           "limits"
         ],
         "title": "SystemSettings",
+        "type": "object"
+      },
+      "Trade": {
+        "properties": {
+          "entry_bar": {
+            "title": "Entry Bar",
+            "type": "integer"
+          },
+          "exit_bar": {
+            "title": "Exit Bar",
+            "type": "integer"
+          },
+          "pnl": {
+            "title": "Pnl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry_bar",
+          "exit_bar",
+          "pnl"
+        ],
+        "title": "Trade",
         "type": "object"
       },
       "ValidationRequest": {
@@ -4605,6 +5389,525 @@
         "summary": "Import Paper",
         "tags": [
           "papers"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/runs": {
+      "get": {
+        "operationId": "list_backtests_api_v1_projects__project_id__runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backtests"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "List Backtests",
+        "tags": [
+          "backtests"
+        ]
+      },
+      "post": {
+        "operationId": "approve_backtest_api_v1_projects__project_id__runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunApproval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backtest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Approve Backtest",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/runs/preview": {
+      "post": {
+        "operationId": "preview_backtest_api_v1_projects__project_id__runs_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Preview Backtest",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/runs/{run_id}": {
+      "get": {
+        "operationId": "read_backtest_api_v1_projects__project_id__runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backtest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Read Backtest",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/runs/{run_id}/results": {
+      "get": {
+        "operationId": "read_results_api_v1_projects__project_id__runs__run_id__results_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Results"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Read Results",
+        "tags": [
+          "backtests"
         ]
       }
     },
