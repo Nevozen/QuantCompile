@@ -639,7 +639,7 @@ Implement one milestone at a time. Do not start later-phase features before the 
 - [x] Implement strategy contract, isolated signal worker, approved code versions and fixture strategies ([ADR-0013](docs/adr/0013-strategy-versions.md)).
 - [ ] Integrate engine adapter, execution assumptions, metrics, benchmark and run manifests.
 - [ ] Build backtest configuration and results views, progress and cancellation.
-- [ ] Verify accounting, fills, costs and determinism with independent fixtures.
+- [x] Verify accounting, fills, costs and determinism with independent fixtures ([spot v1](docs/methodology/spot-v1.md)).
 
 **Gate:** the offline example runs end-to-end with real computed results. Generated code cannot run outside the configured sandbox, overwrite results or read secrets.
 

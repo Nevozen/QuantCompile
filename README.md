@@ -24,8 +24,10 @@ What works today, locally and without any AI provider:
   provenance, and preserve both raw CSV and immutable Parquet versions.
 - Review Python signal code and its diff against an approved specification. The unchanged
   SMA example works offline; other code requires local Linux containers.
+- [Trusted spot engine](docs/methodology/spot-v1.md) with next-open fills, fees, slippage,
+  marked equity, a buy-and-hold comparison and reasoned undefined statistics.
 
-Not available yet: backtests, validation, exports and AI agent
+Not available yet: running backtests from the workspace, validation, exports and AI agent
 connections (Phases 2 to 4). QuantCompile is research software. It is not investment advice, it
 does not guarantee that any strategy is profitable, and the MVP will not place real orders.
 
