@@ -97,3 +97,32 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Set up uv for the installed-app gate
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+
+      - name: Install the application without development dependencies
+        env:
+          UV_PROJECT_ENVIRONMENT: .quantcompile/release-runtime
+        run: >-
+          uv sync --locked --package quantcompile-api --no-editable --no-dev
+          --reinstall-package quantcompile-api --reinstall-package quantcompile-contracts
+
+      - name: Inventory locked runtime dependencies
+        run: >-
+          uv export --locked --package quantcompile-api --no-dev --format cyclonedx1.5
+          --no-header --output-file .quantcompile/api.cdx.json --quiet
+
+      - name: Check runtime provenance and collect notices
+        run: uv run --locked --group e2e python tests/notices.py
+
+      - name: Check the browser harness
+        run: uv run --locked --group e2e mypy tests
+
+      - name: Install pinned Chromium headless shell
+        run: uv run --locked --group e2e playwright install --only-shell chromium
+
+      - name: Exercise manual and fixture-assisted workflows through offline replay
+        run: uv run --locked --group e2e python tests/offline.py

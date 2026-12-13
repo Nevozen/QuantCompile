@@ -11,8 +11,11 @@ from zipfile import ZipFile
 import pytest
 from fastapi.testclient import TestClient
 
+from quantcompile.api.security import AccessPolicy
 from quantcompile.cli import main
 from quantcompile.datasets.models import DatasetImport
+from quantcompile.errors import InvalidRequestError
+from quantcompile.privacy import check_download, require_shareable
 from quantcompile.research.archive import ROOT, can_include, unpack
 from quantcompile.strategies.signals import SMA_SOURCE
 from quantcompile.workspace import Workspace
@@ -163,3 +166,26 @@ def test_export_refuses_sensitive_text_and_changed_scenario(
     stress = run["manifest"]["validation"]["portfolios"]["stress"]
     workspace.artifacts.path(stress).write_bytes(b"damaged in fixture")
     assert client.post(url, json=request).json()["error"]["code"] == "scenario_changed"
+
+
+def test_download_blocks_a_launch_value_even_without_a_label(
+    client: TestClient, example_run: tuple[str, dict[str, str]], policy: AccessPolicy
+) -> None:
+    url, run = _run(client, example_run, f"Notes for {policy.token}")
+    result = client.post(url, json={"results_sha256": run["manifest"]["results_sha256"]})
+    assert result.status_code == 422
+    assert result.json()["error"]["code"] == "sensitive_material"
+    assert policy.token not in result.text
+
+
+def test_sharing_refuses_private_paths_and_serialized_credentials(tmp_path: Path) -> None:
+    for text in (
+        r"C:\Users\example\project",
+        "Researcher at /home/example/work",
+        "file:///mnt/private/data",
+        '{"refresh_token":"not-a-real-credential"}',
+    ):
+        with pytest.raises(InvalidRequestError, match="credentials"):
+            require_shareable(json.dumps({"notes": text}))
+    with pytest.raises(InvalidRequestError, match="workspace"):
+        check_download(json.dumps(str(tmp_path)).encode(), tmp_path, "test-launch-token")

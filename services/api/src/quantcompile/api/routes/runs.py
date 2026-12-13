@@ -1,6 +1,6 @@
 """Preview, authorize and inspect immutable backtest attempts."""
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Query, Request, Response, status
 from pydantic import BaseModel
 
 from quantcompile.api import schemas
@@ -9,6 +9,7 @@ from quantcompile.application import exports, runs
 from quantcompile.backtesting.models import Results
 from quantcompile.backtesting.plans import RunApproval, RunManifest, RunPlan, RunPreview, RunRequest
 from quantcompile.persistence.models import Job
+from quantcompile.privacy import check_download
 from quantcompile.research.archive import ExportOptions, digest
 from quantcompile.validation.models import Protocol, Scenario, ValidationReport
 
@@ -80,10 +81,18 @@ def read_results(
     },
 )
 def export_research_package(
-    project_id: str, run_id: str, body: ExportOptions, session: SessionDep, workspace: WorkspaceDep
+    project_id: str,
+    run_id: str,
+    body: ExportOptions,
+    session: SessionDep,
+    workspace: WorkspaceDep,
+    request: Request,
 ) -> Response:
     job = runs.get_run(session, project_id, run_id)
     data = exports.build(workspace, session, job, body)
+    # Keep the authenticated launch value at the HTTP boundary, outside the exporter.
+    token = request.headers["authorization"].partition(" ")[2].strip()
+    check_download(data, workspace.settings.data_dir, token)
     return Response(
         data,
         media_type="application/zip",
