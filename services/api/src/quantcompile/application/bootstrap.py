@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 
-from quantcompile.application import datasets, papers, runs
+from quantcompile.agents.proposals import AGENT_JOB
+from quantcompile.application import agents, datasets, papers, runs
 from quantcompile.config import Settings
 from quantcompile.workspace import Workspace
 
@@ -15,6 +16,7 @@ def open_application(settings: Settings) -> Workspace:
     workspace = Workspace.open(settings)
     workspace.jobs.register(papers.EXTRACT_JOB, papers.extraction_handler(workspace))
     workspace.jobs.register(runs.BACKTEST, runs.handler(workspace), requires_review=True)
+    workspace.jobs.register(AGENT_JOB, agents.handler(workspace), requires_review=True)
     with workspace.sessions() as session:
         referenced = papers.referenced_artifacts(session) | datasets.referenced_artifacts(session)
         referenced.update(runs.referenced_artifacts(session))

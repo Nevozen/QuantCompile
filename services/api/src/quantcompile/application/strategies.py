@@ -113,16 +113,7 @@ def diff(session: Session, row: StrategyVersion) -> str:
     )
 
 
-def stage(
-    session: Session,
-    project_id: str,
-    revision_id: str,
-    source: str,
-    base_version: int,
-    *,
-    origin: Literal["manual", "agent"] = "manual",
-) -> StrategyVersion:
-    revision = approved_spec(session, project_id, revision_id)
+def validate_source(source: str, revision: SpecificationRevision) -> str:
     source = source.replace("\r\n", "\n")
     if (
         not source.strip()
@@ -135,6 +126,20 @@ def stage(
         )
     if source == SMA_SOURCE:
         _check_sma(revision.content)
+    return source
+
+
+def stage(
+    session: Session,
+    project_id: str,
+    revision_id: str,
+    source: str,
+    base_version: int,
+    *,
+    origin: Literal["manual", "agent"] = "manual",
+) -> StrategyVersion:
+    revision = approved_spec(session, project_id, revision_id)
+    source = validate_source(source, revision)
     latest = session.scalar(
         select(func.max(StrategyVersion.version)).where(
             StrategyVersion.specification_revision_id == revision_id

@@ -8,7 +8,7 @@ code, independently executed deterministic backtests and transparent validation 
 
 ## Status
 
-**Phase 2 (deterministic engine) is complete.**
+**Phase 3 (agent integration) is in progress.**
 See [PLAN.md](PLAN.md) for milestones and acceptance gates and [AGENTS.md](AGENTS.md) for the
 contributor and coding-agent workflow.
 
@@ -28,6 +28,7 @@ What works today, locally and without any AI provider:
   marked equity, a buy-and-hold comparison and reasoned undefined statistics.
 - Persistent backtests with reviewed inputs, progress, cancellation, equity and drawdown
   plots, fill and trade logs, warnings and run manifests.
+- A local example adapter, proposal inbox and replayable task history. It does not use a model.
 
 Not available yet: validation, exports and AI agent connections (Phases 3 and 4).
 QuantCompile is research software. It is not investment advice, it
@@ -155,6 +156,19 @@ Only continuous synthetic or crypto spot series matching the specification are e
 Each attempt requires fresh approval. A gap never gets a substitute price. Statistics use the
 [documented conventions](docs/methodology/spot-v1.md). A large history can take several
 seconds to calculate and load. See [review and recovery](docs/adr/0014-reviewed-backtests.md).
+
+## Reviewing a proposal
+
+Open **Agent review** in an example project, choose **Analyze sample paper** and start the
+offline task. Check the proposed text against the source, enter a reviewer name and stage
+or dismiss it. **Review saved draft** opens the regular editor. Staging is not approval.
+Try **Draft sample specification**, resolve the missing costs in the new draft, then approve
+its revision. **Propose SMA code** now offers the reviewed example for that revision. Review
+the new code separately before configuring any run. For other projects the demo can diagnose
+recorded attempts and explain the benchmark comparison, not interpret arbitrary papers.
+This workflow exercises the [local bridge](docs/adr/0015-agent-proposals.md) without keys.
+
+![Offline proposal and independent review](docs/methodology/agent-inbox.png)
 
 ## Checks
 

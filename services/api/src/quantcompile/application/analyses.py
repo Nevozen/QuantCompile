@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -75,7 +75,12 @@ def list_analyses(session: Session, paper_id: str) -> Sequence[Analysis]:
 
 
 def save_analysis(
-    session: Session, paper_id: str, content: Any, base_revision: int | None
+    session: Session,
+    paper_id: str,
+    content: Any,
+    base_revision: int | None,
+    *,
+    origin: Literal["manual", "agent"] = "manual",
 ) -> Analysis:
     """Store ``content`` as the next revision; ``base_revision`` must be the latest one."""
     paper = get_paper(session, paper_id)
@@ -95,7 +100,7 @@ def save_analysis(
         paper_id=paper.id,
         revision=(latest or 0) + 1,
         schema_version=1,
-        origin="manual",
+        origin=origin,
         content=content,
         content_sha256=contract.content_sha256(content) if isinstance(content, dict) else "",
         issue_count=len(issues),
