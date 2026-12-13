@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider, type RouteObject } from "react-rou
 
 import { ApiError } from "./api/client";
 import { Layout } from "./components/Layout";
+import { BacktestsPage } from "./pages/BacktestsPage";
 import { DatasetsPage } from "./pages/DatasetsPage";
 import { MissingTokenPage, NotFoundPage, RouteErrorPage } from "./pages/MessagePages";
 import { PaperPage } from "./pages/PaperPage";
@@ -26,6 +27,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <ProjectsPage /> },
       { path: "projects/:projectId", element: <ProjectPage /> },
+      { path: "projects/:projectId/backtests", element: <BacktestsPage /> },
       { path: "projects/:projectId/datasets", element: <DatasetsPage /> },
       { path: "projects/:projectId/papers", element: <PapersPage /> },
       { path: "projects/:projectId/papers/:paperId", element: <PaperPage /> },

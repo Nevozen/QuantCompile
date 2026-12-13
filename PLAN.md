@@ -4,7 +4,7 @@
 >
 > A local-first, agent-agnostic quantitative research workspace that turns trading research into reproducible strategy implementations, independently executed backtests, and transparent validation reports.
 
-**Status:** Phase 2 in progress (2026-12-13)
+**Status:** Phase 2 complete (2026-12-13)
 
 **Development strategy:** Observe → Reuse or independently implement → Adapt → Upgrade.  
 **Target release:** v0.1.0 (MVP)  
@@ -70,11 +70,11 @@ The development agent must follow this process for each substantial component, i
 - [x] Analyze a paper and create a structured, editable strategy specification.
 - [ ] Generate and review a versioned Python strategy implementation.
 - [x] Import local CSV OHLCV datasets; normalize and store as Parquet.
-- [ ] Backtest single-asset, long-only, bar-based spot strategies with configurable costs.
-- [ ] Display equity, drawdown, trades, benchmark, and performance metrics.
+- [x] Backtest single-asset, long-only, bar-based spot strategies with configurable costs.
+- [x] Display equity, drawdown, trades, benchmark, and performance metrics.
 - [ ] Run chronological out-of-sample validation, cost sensitivity, and basic leakage checks.
 - [ ] Export a research report, run manifest, source code, and reproducibility artifacts.
-- [ ] Support a bundled sample paper/specification, fixture dataset, and no-AI demonstration workflow.
+- [x] Support a bundled sample paper/specification, fixture dataset, and no-AI demonstration workflow.
 
 ### 2.2 Explicitly out of scope for MVP
 
@@ -637,11 +637,15 @@ Implement one milestone at a time. Do not start later-phase features before the 
 
 - [x] Implement CSV mapping, validation, provenance and immutable Parquet datasets ([ADR-0012](docs/adr/0012-normalized-parquet.md)).
 - [x] Implement strategy contract, isolated signal worker, approved code versions and fixture strategies ([ADR-0013](docs/adr/0013-strategy-versions.md)).
-- [ ] Integrate engine adapter, execution assumptions, metrics, benchmark and run manifests.
-- [ ] Build backtest configuration and results views, progress and cancellation.
+- [x] Integrate engine adapter, execution assumptions, metrics, benchmark and run manifests ([ADR-0014](docs/adr/0014-reviewed-backtests.md)).
+- [x] Build backtest configuration and results views, progress and cancellation.
 - [x] Verify accounting, fills, costs and determinism with independent fixtures ([spot v1](docs/methodology/spot-v1.md)).
 
 **Gate:** the offline example runs end-to-end with real computed results. Generated code cannot run outside the configured sandbox, overwrite results or read secrets.
+
+**Gate status (2026-12-13):** met for the local trust model. `test_phase2_gate.py` exercises
+the offline example, reviewed attempts, cancellation, restart, integrity checks and refusal
+of custom code without Docker. See also `test_strategies.py` and the S0-E isolation evidence.
 
 ### Phase 3 — AI agent integration
 

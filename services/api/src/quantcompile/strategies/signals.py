@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import threading
 from collections.abc import Iterable, Sequence
@@ -75,7 +76,7 @@ def generate(
     payload = canonical_json({"source": source, "bars": inputs, "params": params, "warmup": warmup})
     data = docker.isolated(payload, len(inputs), cancel)
     try:
-        return _validated((json.loads(line) for line in data.splitlines()), inputs, warmup)
+        return _validated((json.loads(line) for line in io.BytesIO(data)), inputs, warmup)
     except (ValueError, RecursionError) as exc:
         raise InvalidRequestError("invalid_signals", "Invalid worker response.") from exc
 

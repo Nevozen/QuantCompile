@@ -103,6 +103,14 @@ function Editor({
             Save as v{latest + 1}
           </Button>
           {dirty && <Button onClick={() => setSource(current?.source ?? "")}>Discard edits</Button>}
+          {current?.status === "approved" && !dirty && (
+            <Link
+              className="self-center text-sm underline"
+              to={`/projects/${encodeURIComponent(project)}/backtests?strategy=${current.id}`}
+            >
+              Configure backtest
+            </Link>
+          )}
           {current?.status === "draft" && !dirty && (
             <>
               <Button onClick={() => setDecision("approved")}>Approve code</Button>

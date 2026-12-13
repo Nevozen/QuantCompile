@@ -84,6 +84,7 @@ class JobManager:
             raise ValueError("at least one worker is required")
         self._sessions = sessions
         self._handlers = dict(handlers or {})
+        self._requires_review: set[str] = set()
         self._workers = workers
         self._poll_interval = poll_interval
         self._claim_lock = threading.Lock()
@@ -93,8 +94,10 @@ class JobManager:
         self._stop = threading.Event()
         self._threads: list[threading.Thread] = []
 
-    def register(self, job_type: str, handler: Handler) -> None:
+    def register(self, job_type: str, handler: Handler, *, requires_review: bool = False) -> None:
         self._handlers[job_type] = handler
+        if requires_review:
+            self._requires_review.add(job_type)
 
     def enqueue(
         self,
@@ -134,7 +137,7 @@ class JobManager:
 
     def cancel(self, job_id: str) -> Job:
         """Cancel a queued job at once, or ask a running job to stop."""
-        with self._sessions.begin() as session:
+        with self._claim_lock, self._sessions.begin() as session:
             job = self.get(session, job_id)
             if job.state in TERMINAL_JOB_STATES:
                 raise ConflictError(
@@ -152,6 +155,10 @@ class JobManager:
 
     def retry(self, session: Session, job_id: str) -> Job:
         job = self.get(session, job_id)
+        if job.type in self._requires_review:
+            raise ConflictError(
+                "review_required", "Review the inputs and approve a new attempt in the workspace."
+            )
         if job.state not in RETRYABLE_STATES:
             raise ConflictError(
                 "job_not_retryable", f"a {job.state} job cannot be retried", {"state": job.state}
@@ -199,7 +206,10 @@ class JobManager:
 
     def _finish(self, job_id: str, state: str, **values: Any) -> None:
         now = utc_now()
-        with self._sessions.begin() as session:
+        with self._claim_lock, self._sessions.begin() as session:
+            # A cancellation accepted just as the handler returned must win over publication.
+            if session.scalar(select(Job.cancel_requested).where(Job.id == job_id)):
+                state, values = "cancelled", {"milestone": "cancelled"}
             session.execute(
                 update(Job)
                 .where(Job.id == job_id, Job.state == "running")
@@ -218,7 +228,7 @@ class JobManager:
         event = threading.Event()
         with self._running_lock:
             self._running[job.id] = event
-        if job.cancel_requested or self._stop.is_set():
+        if self._stop.is_set() or self._cancel_requested(job.id):
             event.set()
         context = JobContext(
             job_id=job.id,
