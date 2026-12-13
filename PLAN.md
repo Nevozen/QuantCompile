@@ -4,7 +4,7 @@
 >
 > A local-first, agent-agnostic quantitative research workspace that turns trading research into reproducible strategy implementations, independently executed backtests, and transparent validation reports.
 
-**Status:** Phase 2 complete (2026-12-13)
+**Status:** Phase 3 in progress (2026-12-13)
 
 **Development strategy:** Observe → Reuse or independently implement → Adapt → Upgrade.  
 **Target release:** v0.1.0 (MVP)  
@@ -649,10 +649,10 @@ of custom code without Docker. See also `test_strategies.py` and the S0-E isolat
 
 ### Phase 3 — AI agent integration
 
-- [ ] Implement agent bridge, capabilities, event stream and session lifecycle; use the approved host-agent interaction pattern, never transplant another project's credential handling.
+- [x] Implement agent bridge, capabilities, event stream and session lifecycle ([ADR-0015](docs/adr/0015-agent-proposals.md)); no credential handling.
 - [ ] Implement official Codex adapter and supported connection setup.
 - [ ] Implement Claude adapter with supported authentication and documented prerequisites.
-- [ ] Implement mock agent, paper analysis, evidence-linked specs and staged code proposals.
+- [x] Implement mock agent, paper analysis, evidence-linked specs and staged code proposals (synthetic sample).
 - [ ] Implement approvals, revision diffs, scoped MCP tools and diagnosis workflow.
 - [ ] Add external-agent integration guide and no-agent fallback.
 

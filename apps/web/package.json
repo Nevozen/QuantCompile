@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "generate:api": "openapi-typescript ../../packages/contracts/openapi/api-v1.json --output src/api/schema.ts",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format": "prettier --write . \"../../services/api/src/quantcompile/agents/*.mts\"",
+    "format:check": "prettier --check . \"../../services/api/src/quantcompile/agents/*.mts\""
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

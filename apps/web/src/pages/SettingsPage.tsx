@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { useProviders } from "../api/agents";
 import { useSettings } from "../api/queries";
 import { useStrategyEnvironment } from "../api/strategies";
 import { ErrorState, LoadingState } from "../components/states";
@@ -18,6 +19,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 export function SettingsPage() {
   const settings = useSettings();
   const runtime = useStrategyEnvironment();
+  const providers = useProviders();
   return (
     <>
       <PageHeader title="Settings" description="Local storage, privacy and capabilities." />
@@ -68,9 +70,24 @@ export function SettingsPage() {
           </Section>
           <Section title="AI providers">
             <p className="text-sm">
-              No AI provider connections are available in this version. Every feature works in
-              manual mode.
+              The research workflow works in manual mode. Agent review includes a local fixture, not
+              model inference. Embedded Codex and Claude authentication is unavailable.
             </p>
+            {providers.data && (
+              <p className="mt-2 text-sm">
+                {providers.data.fixture_runtime_found
+                  ? "Node runtime found. Try the offline tasks in the example project."
+                  : "Install Node.js 24 for the offline adapter."}
+              </p>
+            )}
+            {providers.error && <ErrorState error={providers.error} />}
+            <Button
+              className="mt-2"
+              disabled={providers.isFetching}
+              onClick={() => void providers.refetch()}
+            >
+              Check runtime
+            </Button>
           </Section>
           <Section title="Import limits">
             <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">

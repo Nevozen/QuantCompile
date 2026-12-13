@@ -124,8 +124,9 @@ describe("projects", () => {
 });
 
 describe("settings", () => {
-  it("states that AI providers are unavailable and manual mode works", async () => {
+  it("distinguishes the local demo from inference and keeps manual mode available", async () => {
     mockApi({
+      "GET /api/v1/providers": () => json({ fixture_runtime_found: true }),
       "GET /api/v1/strategy-environment": () =>
         json({ docker_ready: false, message: "Start Docker", image: "pinned", sma_source: "" }),
       "GET /api/v1/settings": () =>
@@ -146,6 +147,7 @@ describe("settings", () => {
     renderApp("/settings");
     expect(await screen.findByText("C:/data")).toBeInTheDocument();
     expect(screen.getByText(/works in manual mode/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Node runtime found/)).toBeInTheDocument();
     expect(screen.getByText("50 MiB")).toBeInTheDocument();
     expect(await screen.findByText("docker pull pinned")).toBeInTheDocument();
   });

@@ -1,4 +1,5 @@
 import {
+  Bot,
   ChartNoAxesCombined,
   CodeXml,
   Database,
@@ -28,6 +29,7 @@ export const projectSections: { path: string; label: string; icon: NavItem["icon
   { path: "strategies", label: "Strategies", icon: CodeXml },
   { path: "datasets", label: "Datasets", icon: Database },
   { path: "backtests", label: "Backtests", icon: ChartNoAxesCombined },
+  { path: "agents", label: "Agent review", icon: Bot },
 ];
 
 function NavEntry({ item }: { item: NavItem }) {
