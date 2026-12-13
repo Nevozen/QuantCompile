@@ -39,6 +39,8 @@ under development and spike dependencies are now also application dependencies.
 | mako | 1.4.3 | MIT | alembic |
 | markupsafe | 3.0.4 | BSD-3-Clause | mako |
 | pypdf | 7.2.0 | BSD-3-Clause | quantcompile-api ([ADR-0002](../adr/0002-pdf-text-extraction.md)) |
+| pyarrow | 26.0.1 | Apache-2.0 | quantcompile-api (Parquet writer, reviewed 2026-12-13) |
+| tzdata | 2026.6 | Apache-2.0 | quantcompile-api (pinned IANA rules, reviewed 2026-12-13) |
 | jsonschema | 4.26.0 | MIT | quantcompile-contracts |
 | httpx2 | 2.16.2 | BSD-3-Clause | dev group (FastAPI test client), mcp |
 
