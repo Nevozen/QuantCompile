@@ -32,3 +32,4 @@ the evidence behind it and its consequences.
 | [0013](0013-strategy-versions.md) | Strategy versions and the signals-only worker | Accepted |
 | [0014](0014-reviewed-backtests.md) | Reviewed backtests and immutable results | Accepted |
 | [0015](0015-agent-proposals.md) | Supervised sessions and review-only proposals | Accepted |
+| [0016](0016-scoped-external-clients.md) | Time-limited external tools, not embedded accounts | Accepted |

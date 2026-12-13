@@ -5,6 +5,10 @@
 - Deciders: Devin (AI coding agent) under the maintainer's standing delivery authorization (AGENTS.md), on the evidence from spike S0-C
 - Related: PLAN.md §5, [S0-C report](../spikes/S0-C-agent-integration.md), [ADR-0001](0001-mit-outbound-license.md), [ADR-0008](0008-local-first-architecture.md)
 
+Update (2026-12-13): [ADR-0016](0016-scoped-external-clients.md) records the verified
+external-client path. Embedded accounts remain unavailable; validation and optional
+submission to a local inbox are distinct operations.
+
 ## Context
 
 QuantCompile must work without any AI provider, support users' own Codex and Claude access through
@@ -41,10 +45,10 @@ Verification status on 2026-12-06:
 | Codex calling a QuantCompile MCP tool | Verified; non-interactive `exec` needs `default_tools_approval_mode` for the server |
 | Claude Agent SDK with API key | Deferred by the maintainer (2026-12-06); not verified |
 | Claude Code with the QuantCompile MCP server | Deferred by the maintainer (2026-12-06); not verified |
+| Python to Node sidecar supervision | Verified (tests in CI) |
 
 On 2026-12-06 the maintainer decided not to pursue Claude verification for now. Claude stays
 unverified and unadvertised until that decision is revisited; Phase 0 closes with this item open.
-| Python to Node sidecar supervision | Verified (tests in CI) |
 
 ## Alternatives considered
 

@@ -4,6 +4,76 @@ import { expect, it } from "vitest";
 
 import { json, mockApi, renderApp } from "../test/render";
 
+it("shares nothing by default and authorizes only the selected page window", async () => {
+  const user = userEvent.setup();
+  const root = "/api/v1/projects/p";
+  let shared = false;
+  const calls = mockApi({
+    [`GET ${root}`]: () => json({ id: "p", name: "Example" }),
+    "GET /api/v1/providers": () =>
+      json({ fixture_tasks: [], fixture_runtime_found: false, example_sha256: "" }),
+    [`GET ${root}/papers`]: () =>
+      json({
+        items: [
+          { id: "paper", title: "Study", page_count: 9, extraction: { status: "succeeded" } },
+        ],
+      }),
+    [`GET ${root}/specifications`]: () => json({ items: [] }),
+    [`GET ${root}/datasets`]: () =>
+      json({ items: [{ id: "dataset", declaration: { symbol: "TEST" } }] }),
+    [`GET ${root}/runs`]: () => json({ items: [] }),
+    [`GET ${root}/agents`]: () => json({ items: [] }),
+    [`GET ${root}/agents/events`]: () => json({ items: [] }),
+    [`GET ${root}/connections`]: () =>
+      json({
+        items: shared
+          ? [{ id: "grant", expires_at: "2026-12-13T12:00:00Z", remaining: 64, scope: {} }]
+          : [],
+        command: "C:\\Example path\\python.exe",
+        args: ["-I"],
+      }),
+    [`POST ${root}/connections`]: () => {
+      shared = true;
+      return json({ id: "grant" }, 201);
+    },
+    [`DELETE ${root}/connections/grant`]: () => {
+      shared = false;
+      return new Response(null, { status: 204 });
+    },
+  });
+  renderApp("/projects/p/agents");
+  await user.click(await screen.findByRole("button", { name: "External connections" }));
+  expect(await screen.findByText("Active connections (0)")).toBeInTheDocument();
+  expect(screen.getByLabelText("Dataset metadata, not prices")).toHaveValue("");
+  const choice = screen.getByLabelText("Paper identity and selected pages");
+  expect(choice).toHaveValue("");
+  await user.selectOptions(choice, "paper");
+  await user.type(screen.getByLabelText("Verified client fingerprint"), "b".repeat(64));
+  const end = screen.getByLabelText("Last PDF page");
+  await user.clear(end);
+  await user.type(end, "3");
+  await user.type(screen.getByLabelText("Access approved by"), "Demo");
+  expect(calls.some((request) => request.method !== "GET")).toBe(false);
+  await user.click(screen.getByRole("button", { name: "Share selected resources" }));
+  const revoke = await screen.findByRole("button", { name: "Disconnect" });
+  const [grant] = calls.filter((request) => request.method === "POST");
+  await expect(grant!.json()).resolves.toEqual({
+    fingerprint: "b".repeat(64),
+    approved_by: "Demo",
+    scope: {
+      paper_id: "paper",
+      first_page: 1,
+      last_page: 3,
+      allow_proposals: false,
+      dataset_id: null,
+      run_id: null,
+      revision_id: null,
+    },
+  });
+  await user.click(revoke);
+  expect(await screen.findByText("Active connections (0)")).toBeInTheDocument();
+});
+
 it("keeps the exact proposal inert until a named review stages an unapproved revision", async () => {
   const user = userEvent.setup();
   const root = "/api/v1/projects/p";

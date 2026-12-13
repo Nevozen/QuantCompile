@@ -102,7 +102,7 @@ CSS build). `pnpm licenses list` reproduces the list.
 | rpds-py | 2026.9.1 | MIT | jsonschema |
 | alphaspec | 0.4.3 | Apache-2.0 | quantcompile-spikes (S0-B interop tests only) |
 | certifi | 2026.11.20 | MPL-2.0 | alphaspec |
-| mcp | 2.3.0 | MIT | quantcompile-spikes (S0-C MCP server) |
+| mcp | 2.3.0 | MIT | quantcompile-api (external stdio adapter), quantcompile-spikes (S0-C) |
 | mcp-types | 2.3.0 | MIT | mcp |
 | anyio | 4.16.0 | MIT | mcp |
 | annotated-types | 0.8.0 | MIT | pydantic |

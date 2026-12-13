@@ -8,7 +8,7 @@ code, independently executed deterministic backtests and transparent validation 
 
 ## Status
 
-**Phase 3 (agent integration) is in progress.**
+**Phase 3: offline and scoped external agent workflows available.**
 See [PLAN.md](PLAN.md) for milestones and acceptance gates and [AGENTS.md](AGENTS.md) for the
 contributor and coding-agent workflow.
 
@@ -29,16 +29,18 @@ What works today, locally and without any AI provider:
 - Persistent backtests with reviewed inputs, progress, cancellation, equity and drawdown
   plots, fill and trade logs, warnings and run manifests.
 - A local example adapter, proposal inbox and replayable task history. It does not use a model.
+- [External stdio MCP clients](docs/external-agents.md), with explicit resource selection,
+  time-limited grants, disconnect, validation and optional review-only submissions.
 
-Not available yet: validation, exports and AI agent connections (Phases 3 and 4).
+Not available yet: validation, exports, embedded provider authentication or verified Claude access.
 QuantCompile is research software. It is not investment advice, it
 does not guarantee that any strategy is profitable, and the MVP will not place real orders.
 
 ## Principles
 
 - **Local-first:** papers, datasets, code and results stay on the user's machine by default.
-- **Bring your own AI:** Codex and Claude are optional adapters connected through
-  provider-supported authentication; manual mode always works without an AI provider.
+- **Bring your own AI:** use the external client for supported authentication;
+  manual mode works without an AI provider.
 - **Evidence-first:** every material strategy rule must cite the paper or an explicit,
   user-approved assumption.
 - **Independent computation:** performance numbers come from the deterministic engine, never

@@ -4,7 +4,7 @@
 >
 > A local-first, agent-agnostic quantitative research workspace that turns trading research into reproducible strategy implementations, independently executed backtests, and transparent validation reports.
 
-**Status:** Phase 3 in progress (2026-12-13)
+**Status:** Phase 3 external-client gate met; Claude deferred (2026-12-13)
 
 **Development strategy:** Observe → Reuse or independently implement → Adapt → Upgrade.  
 **Target release:** v0.1.0 (MVP)  
@@ -65,10 +65,10 @@ The development agent must follow this process for each substantial component, i
 
 - [x] Create, open, rename, archive, and delete local research projects.
 - [x] Import text-based PDFs and extract text with page-level references.
-- [ ] Connect a local Codex agent using supported authentication.
-- [ ] Connect Claude through the officially supported Agent SDK/API authentication path, or use the external-agent MCP workflow.
+- [x] Connect a local Codex agent using supported authentication (external CLI; not embedded).
+- [x] Connect Claude through the officially supported Agent SDK/API authentication path, or use the [external-agent MCP workflow](docs/external-agents.md) (external route only).
 - [x] Analyze a paper and create a structured, editable strategy specification.
-- [ ] Generate and review a versioned Python strategy implementation.
+- [x] Generate and review a versioned Python strategy implementation.
 - [x] Import local CSV OHLCV datasets; normalize and store as Parquet.
 - [x] Backtest single-asset, long-only, bar-based spot strategies with configurable costs.
 - [x] Display equity, drawdown, trades, benchmark, and performance metrics.
@@ -650,13 +650,18 @@ of custom code without Docker. See also `test_strategies.py` and the S0-E isolat
 ### Phase 3 — AI agent integration
 
 - [x] Implement agent bridge, capabilities, event stream and session lifecycle ([ADR-0015](docs/adr/0015-agent-proposals.md)); no credential handling.
-- [ ] Implement official Codex adapter and supported connection setup.
-- [ ] Implement Claude adapter with supported authentication and documented prerequisites.
+- [x] Implement official Codex adapter and supported connection setup (app-server protocol check and external MCP; no embedded inference).
+- [ ] Implement Claude adapter with supported authentication and documented prerequisites (deferred by maintainer; not advertised).
 - [x] Implement mock agent, paper analysis, evidence-linked specs and staged code proposals (synthetic sample).
-- [ ] Implement approvals, revision diffs, scoped MCP tools and diagnosis workflow.
-- [ ] Add external-agent integration guide and no-agent fallback.
+- [x] Implement approvals, revision diffs, scoped MCP tools and diagnosis workflow.
+- [x] Add external-agent integration guide and no-agent fallback.
 
 **Gate:** at least one supported real-agent workflow imports a paper, drafts a specification and proposes code; other claimed provider paths have manual smoke-test evidence. All CI workflows run without paid API credentials. Unavailable provider paths are clearly labeled rather than simulated.
+
+**Gate status (2026-12-13):** met via an external coding agent using the real Codex
+app-server MCP client, not an embedded model. [ADR-0016](docs/adr/0016-scoped-external-clients.md)
+records which actor drafted the specification and code, the independent grant for each,
+and the distinction from the earlier model-turn test in S0-C.
 
 ### Phase 4 — Validation and reproducibility
 

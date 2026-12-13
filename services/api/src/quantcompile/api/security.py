@@ -2,7 +2,8 @@
 
 Every request must carry an allowed ``Host`` header, which defeats DNS rebinding, and any
 ``Origin`` header must belong to the QuantCompile UI, which blocks cross-site requests. API routes
-additionally require the per-launch secret as a bearer token. Browsers cannot attach that header
+require the per-launch secret as a bearer token, except health and the separately authenticated
+MCP call endpoint. Browsers cannot attach the authorization header
 cross-origin without a CORS preflight, which this server never approves, so the token also acts
 as CSRF protection.
 """
@@ -19,6 +20,8 @@ from typing import Any, Final
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from quantcompile.agents.access import MCP_PATH, Connections
 
 API_PREFIX: Final = "/api/"
 PUBLIC_API_PATHS: Final = frozenset({"/api/v1/health"})
@@ -82,10 +85,13 @@ class AccessPolicy:
 
 
 class LocalAccessMiddleware:
-    def __init__(self, app: ASGIApp, policy: AccessPolicy, max_body_bytes: int) -> None:
+    def __init__(
+        self, app: ASGIApp, policy: AccessPolicy, max_body_bytes: int, connections: Connections
+    ) -> None:
         self.app = app
         self.policy = policy
         self.max_body_bytes = max_body_bytes
+        self.connections = connections
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in {"http", "websocket"}:
@@ -97,6 +103,12 @@ class LocalAccessMiddleware:
         path: str = scope["path"]
         is_api = path.startswith(API_PREFIX)
         rejection = self._check(headers, path, is_api)
+        if rejection is None and path == MCP_PATH:
+            grant = self.connections.authorize(headers.get("authorization", ""))
+            if grant is None:
+                rejection = 401, "not_paired", "Pair this client in Agent review."
+            else:
+                scope["state"]["grant"] = grant
 
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
@@ -146,11 +158,17 @@ class LocalAccessMiddleware:
             return 403, "invalid_origin", "requests from other sites are not allowed"
         if (
             is_api
+            and path != MCP_PATH
             and path not in self.policy.public_paths
             and not self.policy.token_matches(headers.get("authorization", ""))
         ):
             return 401, "unauthorized", "open QuantCompile from the link printed at start-up"
         length = headers.get("content-length", "0")
-        if not length.isdigit() or int(length) > self.max_body_bytes:
-            return 413, "too_large", f"requests are limited to {self.max_body_bytes} bytes"
+        if not length.isascii() or not length.isdigit() or len(length) > 12:
+            return 400, "invalid_length", "Invalid request length."
+        if path == MCP_PATH and (not int(length) or "transfer-encoding" in headers):
+            return 400, "invalid_length", "A fixed-length MCP request is required."
+        limit = 512 * 1024 if path == MCP_PATH else self.max_body_bytes
+        if int(length) > limit:
+            return 413, "too_large", f"requests are limited to {limit} bytes"
         return None

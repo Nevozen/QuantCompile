@@ -15,10 +15,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
 
 from quantcompile import __version__
+from quantcompile.agents.access import Connections
 from quantcompile.api import schemas
 from quantcompile.api.routes import (
     agents,
     analyses,
+    connections,
     datasets,
     jobs,
     papers,
@@ -112,6 +114,7 @@ def _api_router() -> APIRouter:
         runs,
         jobs,
         agents,
+        connections,
     )
     for module in modules:
         api.include_router(module.router)
@@ -143,9 +146,11 @@ def create_app(workspace: Workspace, policy: AccessPolicy, ui_dir: Path | None =
         openapi_url=None,
     )
     app.state.workspace = workspace
+    app.state.connections = Connections()
     app.add_middleware(
         LocalAccessMiddleware,
         policy=policy,
+        connections=app.state.connections,
         max_body_bytes=workspace.settings.max_pdf_bytes + REQUEST_OVERHEAD_BYTES,
     )
     app.add_exception_handler(AppError, _app_error)
