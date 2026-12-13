@@ -8,15 +8,18 @@ import time
 from importlib.resources import files
 from typing import Final
 
+from quantcompile.application.datasets import import_dataset
 from quantcompile.application.papers import import_paper
 from quantcompile.application.projects import create_project
 from quantcompile.application.specifications import create_specification
+from quantcompile.datasets.models import Columns, DatasetImport
 from quantcompile.persistence.models import TERMINAL_JOB_STATES, Job, Paper
 from quantcompile.workspace import Workspace
 
 SAMPLE_PACKAGE: Final = "quantcompile.sample"
 PDF_NAME: Final = "synthetic-sma-crossover.pdf"
 SPEC_NAME: Final = "synthetic-sma-crossover.spec.json"
+CSV_NAME: Final = "syn-usd-1d.csv"
 PROJECT_NAME: Final = "Example: synthetic SMA crossover"
 PROJECT_DESCRIPTION: Final = (
     "Example shipped with QuantCompile. The paper is synthetic and reports no results; the "
@@ -40,7 +43,7 @@ def _wait_for_extraction(workspace: Workspace, paper_id: str, timeout: float) ->
 
 
 def create_sample_project(workspace: Workspace, *, wait_seconds: float = 30.0) -> str:
-    """Create the example project, import its paper and add the draft specification.
+    """Create the example project, import its paper and bars, and add the draft specification.
 
     The specification is added after extraction finishes (or ``wait_seconds`` pass), so its
     evidence is checked against the extracted pages. Returns the project ID.
@@ -50,6 +53,28 @@ def create_sample_project(workspace: Workspace, *, wait_seconds: float = 30.0) -
     sample = files(SAMPLE_PACKAGE)
     pdf = sample.joinpath(PDF_NAME).read_bytes()
     paper_id = import_paper(workspace, project_id, PDF_NAME, io.BytesIO(pdf))
+    import_dataset(
+        workspace,
+        project_id,
+        io.BytesIO(sample.joinpath(CSV_NAME).read_bytes()),
+        DatasetImport(
+            symbol="SYN/USD",
+            venue="synthetic",
+            timeframe="1d",
+            timezone="UTC",
+            timestamp_convention="bar_open",
+            source="QuantCompile synthetic fixture v1",
+            license="MIT",
+            columns=Columns(
+                timestamp="timestamp",
+                open="open",
+                high="high",
+                low="low",
+                close="close",
+                volume="volume",
+            ),
+        ),
+    )
     _wait_for_extraction(workspace, paper_id, wait_seconds)
     spec = json.loads(sample.joinpath(SPEC_NAME).read_text(encoding="utf-8"))
     spec["source"]["paper_id"] = paper_id

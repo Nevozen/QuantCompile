@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -45,3 +46,21 @@ def client(workspace: Workspace, policy: AccessPolicy) -> Iterator[TestClient]:
         app, base_url=BASE_URL, headers={"Authorization": f"Bearer {TOKEN}"}
     ) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def approved_example(client: TestClient) -> tuple[str, str]:
+    """Project and specification revision IDs after explicit review of the example's costs."""
+    project_id = client.post("/api/v1/projects/sample").json()["id"]
+    [spec] = client.get(f"/api/v1/projects/{project_id}/specifications").json()["items"]
+    url = f"/api/v1/specifications/{spec['id']}/revisions"
+    document = client.get(f"{url}/1").json()["content"]
+    for assumption in document["assumptions"]:
+        assumption["status"] = "approved"
+    revision = client.post(url, json={"content_text": json.dumps(document), "base_revision": 1})
+    approval = client.post(
+        f"{url}/2/approve",
+        json={"content_sha256": revision.json()["content_sha256"], "approved_by": "Fixture"},
+    )
+    assert approval.status_code == 200, approval.text
+    return project_id, approval.json()["id"]

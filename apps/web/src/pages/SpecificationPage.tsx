@@ -24,6 +24,40 @@ function useDebounced<T>(value: T, delay: number): T {
   return debounced;
 }
 
+function Assumptions({ text, onEdit }: { text: string; onEdit: (text: string) => void }) {
+  let draft;
+  try {
+    draft = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(draft?.assumptions) || !draft.assumptions.length) return null;
+  return (
+    <Section title="Review assumptions">
+      <p className="mb-3 text-xs text-zinc-500">
+        Check only the assumptions you accept, then save and review the new revision.
+      </p>
+      {draft.assumptions.map(
+        (item: { description: string; status: string }, index: number) =>
+          typeof item?.description === "string" && (
+            <label key={index} className="mb-3 flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={item.status === "approved"}
+                onChange={(event) => {
+                  item.status = event.target.checked ? "approved" : "pending_review";
+                  onEdit(JSON.stringify(draft, null, 2));
+                }}
+              />
+              {item.description}
+            </label>
+          ),
+      )}
+    </Section>
+  );
+}
+
 function RevisionEditor({
   specId,
   revision,
@@ -88,6 +122,7 @@ function RevisionEditor({
         {save.error ? <ErrorState error={save.error} /> : null}
       </div>
       <aside className="space-y-4">
+        <Assumptions text={text} onEdit={setText} />
         <Section
           title={dirty ? "Checks for unsaved text" : `Checks for revision ${revision.revision}`}
         >
@@ -211,7 +246,10 @@ export function SpecificationPage() {
               <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">
                 Approved by {revision.data.approved_by} on{" "}
                 {revision.data.approved_at ? formatDateTime(revision.data.approved_at) : ""}. This
-                revision cannot change; saving edits creates a new draft revision.
+                revision cannot change; saving edits creates a new draft revision.{" "}
+                <Link className="underline" to={`${base}/strategies?revision=${revision.data.id}`}>
+                  Review strategy code
+                </Link>
               </p>
             ) : null}
             <RevisionEditor

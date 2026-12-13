@@ -8,6 +8,7 @@ const REVIEWER_KEY = "quantcompile.reviewer";
 
 interface ApprovalDialogProps {
   title: string;
+  reject?: boolean;
   contentSha256: string;
   pending: boolean;
   error: unknown;
@@ -19,6 +20,7 @@ interface ApprovalDialogProps {
 /** Confirms an approval of one exact, hashed revision and records who approved it. */
 export function ApprovalDialog({
   title,
+  reject = false,
   contentSha256,
   pending,
   error,
@@ -38,11 +40,10 @@ export function ApprovalDialog({
       <form onSubmit={submit} className="space-y-4">
         {children}
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Approval applies to this exact content and cannot be changed afterwards. Later edits
-          create a new revision that needs its own approval.
+          This decision applies only to this exact content. Later edits need a new approval.
         </p>
         <p className="font-mono text-xs break-all text-zinc-500">SHA-256 {contentSha256}</p>
-        <Field label="Approved by" hint="Stored with the approval record.">
+        <Field label={reject ? "Rejected by" : "Approved by"} hint="Stored with the review record.">
           {(id, describedBy) => (
             <TextInput
               id={id}
@@ -71,8 +72,12 @@ export function ApprovalDialog({
         ) : null}
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={!reviewer.trim() || pending}>
-            Approve
+          <Button
+            type="submit"
+            variant={reject ? "danger" : "primary"}
+            disabled={!reviewer.trim() || pending}
+          >
+            {reject ? "Reject" : "Approve"}
           </Button>
         </div>
       </form>

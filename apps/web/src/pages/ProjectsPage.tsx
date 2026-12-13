@@ -71,7 +71,7 @@ export function ProjectsPage() {
           }
         >
           Create a project and import a research paper as a text-based PDF, or open the example: a
-          synthetic paper with a draft specification that works without any AI provider.
+          synthetic paper with a draft specification and 731 daily bars, no AI provider needed.
         </EmptyState>
       ) : (
         <ul className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">

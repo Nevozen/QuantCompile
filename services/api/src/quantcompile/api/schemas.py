@@ -275,3 +275,46 @@ class ValidationResult(BaseModel):
     issues: list[Issue]
     approval_blockers: list[Issue]
     content_sha256: str | None
+
+
+class StrategyEnvironment(BaseModel):
+    docker_ready: bool
+    message: str
+    image: str
+    sma_source: str
+
+
+class StrategyCreate(Request):
+    specification_revision_id: str
+    base_version: int = Field(ge=0)
+    source: str = Field(min_length=1, max_length=65536)
+
+
+class StrategyReview(Request):
+    content_sha256: Sha256
+    reviewer: str = Field(min_length=1, max_length=200)
+    decision: Literal["approved", "rejected"]
+
+
+class StrategyVersion(Response):
+    id: str
+    project_id: str
+    specification_revision_id: str
+    version: int
+    origin: Literal["manual", "agent"]
+    runtime: Literal["builtin_sma", "docker"]
+    source_sha256: Sha256
+    content_sha256: Sha256
+    status: Literal["draft", "approved", "superseded", "rejected"]
+    created_at: datetime
+    decided_at: datetime | None
+    decided_by: str | None
+
+
+class StrategyDetail(StrategyVersion):
+    source: str
+    diff: str
+
+
+class StrategyList(BaseModel):
+    items: list[StrategyVersion]

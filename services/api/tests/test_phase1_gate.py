@@ -17,7 +17,7 @@ from quantcompile.api.security import AccessPolicy
 from quantcompile.application.bootstrap import open_application
 from quantcompile.config import Settings
 from quantcompile.persistence.models import Job
-from quantcompile_fixtures.paths import PAPERS_DIR, SPECIFICATIONS_DIR
+from quantcompile_fixtures.paths import PAPERS_DIR, SPECIFICATIONS_DIR, SYNTHETIC_DATASETS_DIR
 
 BASE_URL = "http://127.0.0.1:8765"
 POLICY = AccessPolicy.for_local(token="t", host="127.0.0.1", port=8765)
@@ -51,6 +51,8 @@ def test_bundled_sample_matches_the_fixtures() -> None:
     sample = files("quantcompile.sample")
     assert sample.joinpath(PDF.name).read_bytes() == PDF.read_bytes()
     assert sample.joinpath(SPEC.name).read_bytes() == SPEC.read_bytes()
+    csv = SYNTHETIC_DATASETS_DIR / "syn-usd-1d.csv"
+    assert sample.joinpath(csv.name).read_bytes() == csv.read_bytes()
 
 
 def test_sample_project_works_offline(settings: Settings) -> None:
@@ -59,6 +61,8 @@ def test_sample_project_works_offline(settings: Settings) -> None:
         assert created.status_code == 201, created.text
         project = created.json()
         assert project["name"].startswith("Example")
+        [dataset] = client.get(f"/api/v1/projects/{project['id']}/datasets").json()["items"]
+        assert dataset["declaration"]["symbol"] == "SYN/USD"
         [paper] = client.get(f"/api/v1/projects/{project['id']}/papers").json()["items"]
         assert (paper["extraction"]["status"], paper["page_count"]) == ("succeeded", 3)
         [spec] = client.get(f"/api/v1/projects/{project['id']}/specifications").json()["items"]

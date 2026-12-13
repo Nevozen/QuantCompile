@@ -13,7 +13,7 @@ Policy: [ADR-0001](../adr/0001-mit-outbound-license.md). Upstream review records
 |---|---|
 | QuantCompile source in this repository | MIT ([LICENSE](../../LICENSE)) |
 | Synthetic fixtures in `fixtures/` | MIT (repository license); generated, not derived from third-party data |
-| Example project files in `services/api/src/quantcompile/sample/` | MIT; byte-identical copies of the synthetic fixture paper and specification |
+| Example project files in `services/api/src/quantcompile/sample/` | MIT; byte-identical copies of the synthetic fixture paper, specification and OHLCV CSV |
 
 ## Bundled or adapted third-party code
 

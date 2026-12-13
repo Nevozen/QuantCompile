@@ -5,6 +5,7 @@
 > A local-first, agent-agnostic quantitative research workspace that turns trading research into reproducible strategy implementations, independently executed backtests, and transparent validation reports.
 
 **Status:** Phase 2 in progress (2026-12-13)
+
 **Development strategy:** Observe → Reuse or independently implement → Adapt → Upgrade.  
 **Target release:** v0.1.0 (MVP)  
 **Development platform:** Local web application; desktop distribution via Tauri after the MVP is stable.  
@@ -62,11 +63,11 @@ The development agent must follow this process for each substantial component, i
 
 ### 2.1 MVP (v0.1.0)
 
-- [ ] Create, open, rename, archive, and delete local research projects.
-- [ ] Import text-based PDFs and extract text with page-level references.
+- [x] Create, open, rename, archive, and delete local research projects.
+- [x] Import text-based PDFs and extract text with page-level references.
 - [ ] Connect a local Codex agent using supported authentication.
 - [ ] Connect Claude through the officially supported Agent SDK/API authentication path, or use the external-agent MCP workflow.
-- [ ] Analyze a paper and create a structured, editable strategy specification.
+- [x] Analyze a paper and create a structured, editable strategy specification.
 - [ ] Generate and review a versioned Python strategy implementation.
 - [x] Import local CSV OHLCV datasets; normalize and store as Parquet.
 - [ ] Backtest single-asset, long-only, bar-based spot strategies with configurable costs.
@@ -635,7 +636,7 @@ Implement one milestone at a time. Do not start later-phase features before the 
 ### Phase 2 — Deterministic quantitative engine
 
 - [x] Implement CSV mapping, validation, provenance and immutable Parquet datasets ([ADR-0012](docs/adr/0012-normalized-parquet.md)).
-- [ ] Implement strategy contract, isolated signal worker, approved code versions and fixture strategies.
+- [x] Implement strategy contract, isolated signal worker, approved code versions and fixture strategies ([ADR-0013](docs/adr/0013-strategy-versions.md)).
 - [ ] Integrate engine adapter, execution assumptions, metrics, benchmark and run manifests.
 - [ ] Build backtest configuration and results views, progress and cancellation.
 - [ ] Verify accounting, fills, costs and determinism with independent fixtures.

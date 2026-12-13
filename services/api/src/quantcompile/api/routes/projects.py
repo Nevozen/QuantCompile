@@ -68,7 +68,7 @@ def delete_project(
 
 @router.post("/sample", status_code=status.HTTP_201_CREATED)
 def create_sample_project(workspace: WorkspaceDep) -> schemas.Project:
-    """Create the offline example project: synthetic paper, extracted pages, draft spec."""
+    """Create the offline example: synthetic paper, extracted pages, daily bars and draft spec."""
     project_id = sample.create_sample_project(workspace)
     with workspace.sessions() as session:
         return schemas.Project.model_validate(projects.get_project(session, project_id))
