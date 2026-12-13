@@ -34,3 +34,4 @@ the evidence behind it and its consequences.
 | [0015](0015-agent-proposals.md) | Supervised sessions and review-only proposals | Accepted |
 | [0016](0016-scoped-external-clients.md) | Time-limited external tools, not embedded accounts | Accepted |
 | [0017](0017-chronological-trials.md) | Freeze chronological trials and record exposure | Accepted |
+| [0018](0018-research-packages.md) | Inspectable packages with constrained offline replay | Accepted |

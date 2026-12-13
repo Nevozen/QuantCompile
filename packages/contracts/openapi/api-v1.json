@@ -1299,6 +1299,31 @@
         "title": "Experiment",
         "type": "object"
       },
+      "ExportOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "include_dataset": {
+            "default": false,
+            "title": "Include Dataset",
+            "type": "boolean"
+          },
+          "redistribution_confirmed": {
+            "default": false,
+            "title": "Redistribution Confirmed",
+            "type": "boolean"
+          },
+          "results_sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Results Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "results_sha256"
+        ],
+        "title": "ExportOptions",
+        "type": "object"
+      },
       "Fill": {
         "properties": {
           "bar": {
@@ -7832,6 +7857,118 @@
           }
         },
         "summary": "Read Backtest",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/runs/{run_id}/export": {
+      "post": {
+        "operationId": "export_research_package_api_v1_projects__project_id__runs__run_id__export_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportOptions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Export Research Package",
         "tags": [
           "backtests"
         ]

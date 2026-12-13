@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import io
 
 import pyarrow as pa  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
@@ -16,7 +15,9 @@ def read_bars(data: bytes, sha256: str) -> list[Bar]:
     if hashlib.sha256(data).hexdigest() != sha256:
         raise InvalidRequestError("dataset_changed", "The Parquet data no longer matches its hash.")
     try:
-        with pq.ParquetFile(io.BytesIO(data)) as parquet:
+        # Python file adapters can start an I/O thread even with use_threads=False.
+        # Use Arrow's native buffer so replay works under Linux's no-child limit.
+        with pq.ParquetFile(pa.BufferReader(data)) as parquet:
             schema = parquet.schema_arrow
             if (
                 not 0 < parquet.metadata.num_rows <= MAX_BARS

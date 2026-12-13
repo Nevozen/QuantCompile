@@ -4,7 +4,7 @@
 >
 > A local-first, agent-agnostic quantitative research workspace that turns trading research into reproducible strategy implementations, independently executed backtests, and transparent validation reports.
 
-**Status:** Phase 4 in progress: validation available, package replay pending (2026-12-13)
+**Status:** Phase 4 offline gate met; release hardening next (2026-12-13)
 
 **Development strategy:** Observe → Reuse or independently implement → Adapt → Upgrade.  
 **Target release:** v0.1.0 (MVP)  
@@ -73,7 +73,7 @@ The development agent must follow this process for each substantial component, i
 - [x] Backtest single-asset, long-only, bar-based spot strategies with configurable costs.
 - [x] Display equity, drawdown, trades, benchmark, and performance metrics.
 - [x] Run chronological out-of-sample validation, cost sensitivity, and basic leakage checks.
-- [ ] Export a research report, run manifest, source code, and reproducibility artifacts.
+- [x] Export a research report, run manifest, source code, and reproducibility artifacts.
 - [x] Support a bundled sample paper/specification, fixture dataset, and no-AI demonstration workflow.
 
 ### 2.2 Explicitly out of scope for MVP
@@ -668,10 +668,14 @@ and the distinction from the earlier model-turn test in S0-C.
 - [x] Add chronological holdout protocol and immutable test tracking.
 - [x] Add leakage diagnostics, cost sensitivity and data quality checks.
 - [x] Implement paper-vs-run comparison, experiment history and benchmark reporting, including rejected and failed trials and evidence-backed discrepancies.
-- [ ] Add ZIP report/export and run manifest verification.
+- [x] Add ZIP report/export and run manifest verification.
 - [x] Run a representative paper adaptation on the [synthetic study](docs/methodology/chronological-v1.md); no empirical replication claim.
 
 **Gate:** exported package can reproduce fixture results in a clean environment. Known leaking strategies are flagged; unsupported papers receive explicit blocked/inconclusive outcomes.
+
+**Gate evidence (2026-12-13):** [clean runtime replay](docs/research-packages.md),
+`test_validation.py` (deliberate end-of-series leak) and the specification approval blockers.
+Only the installed example can be replayed automatically. This is not a claim of empirical replication.
 
 ### Phase 5 — MVP release hardening (v0.1.0)
 

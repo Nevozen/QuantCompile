@@ -32,8 +32,12 @@ Observed with the bundled series, 2026-12-13 (rounded for display):
 | Same holdout, stress | 20 / 10 | 25.29% | 28.83% | 1 |
 
 The strategy trails its benchmark in all three test scenarios. One closed test trade is
-very little evidence. The base holdout portfolio SHA-256 is
-`1b6428de130b7b32241a3664e06be783d4a698f672914ef504fb00dcb3c48c63`.
+very little evidence. With the bundled JSON's `1.0` fraction, the base holdout portfolio
+SHA-256 is `1b6428de130b7b32241a3664e06be783d4a698f672914ef504fb00dcb3c48c63`.
+If the editor or offline agent serializes the fraction as `1` instead, the hash is
+`269fda37aeab75d29f62ae4cabdd795aa72bf9c16c3958703a55cc58eaba6350`.
+The decimal scale affects serialized amounts, not the financial result. Compare against
+the reviewed input representation, not a different revision's digest.
 The paper comparison is inconclusive. A positive simulated return is not replication,
 statistical significance or an investment recommendation.
 

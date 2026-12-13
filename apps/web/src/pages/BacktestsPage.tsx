@@ -2,6 +2,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 
 import { type Run, useCancelRun, useRun, useRuns } from "../api/runs";
 import { ProtocolSummary } from "../components/ExperimentSetup";
+import { ResearchExport } from "../components/ResearchExport";
 import { RunResults } from "../components/RunResults";
 import { InputSummary, RunSetup } from "../components/RunSetup";
 import { ErrorState, LoadingState } from "../components/states";
@@ -58,6 +59,7 @@ function Attempt({ run, onRetry }: { run: Run; onRetry: () => void }) {
           </p>
         )}
         {cancel.error && <ErrorState error={cancel.error} />}
+        {manifest && <ResearchExport plan={plan} manifest={manifest} />}
       </Section>
       {job.state === "succeeded" &&
         manifest &&

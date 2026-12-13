@@ -8,7 +8,7 @@ code, independently executed deterministic backtests and transparent validation 
 
 ## Status
 
-**Phase 4: chronological validation and experiment comparison available.**
+**Phase 4: offline validation, package export and built-in replay available.**
 See [PLAN.md](PLAN.md) for milestones and acceptance gates and [AGENTS.md](AGENTS.md) for the
 contributor and coding-agent workflow.
 
@@ -30,11 +30,13 @@ What works today, locally and without any AI provider:
   plots, fill and trade logs, warnings and run manifests.
 - Reviewed holdouts, signal diagnostics, fee and slippage scenarios, and an attempt register
   that includes rejections, failures, cancellations and comparisons with the paper.
+- [Portable ZIP packages](docs/research-packages.md) with checksums, source and exact results.
+  Market data is omitted unless explicitly authorized.
 - A local example adapter, proposal inbox and replayable task history. It does not use a model.
 - [External stdio MCP clients](docs/external-agents.md), with explicit resource selection,
   time-limited grants, disconnect, validation and optional review-only submissions.
 
-Not available yet: exports, embedded provider authentication or verified Claude access.
+Not available yet: embedded provider authentication or verified Claude access.
 QuantCompile is research software. It is not investment advice, it
 does not guarantee that any strategy is profitable, and the MVP will not place real orders.
 
@@ -168,6 +170,20 @@ Only continuous synthetic or crypto spot series matching the specification are e
 Each attempt requires fresh approval. A gap never gets a substitute price. Statistics use the
 [documented conventions](docs/methodology/spot-v1.md). A large history can take several
 seconds to calculate and load. See [review and recovery](docs/adr/0014-reviewed-backtests.md).
+
+## Export and replay
+
+In a completed **Backtests** attempt, expand **Export research package**. For the example,
+select **Include all normalized OHLCV bars**, confirm redistribution rights, then download.
+Do not send proprietary inputs or outputs to third parties without permission.
+
+```sh
+uv run quantcompile verify research.zip --replay
+```
+
+Use the actual ZIP path. If bars were omitted, add `--csv fixtures/datasets/synthetic/syn-usd-1d.csv`
+for the bundled example. For custom code, omit `--replay`: verification never executes code
+from the archive. [Details and limits](docs/research-packages.md).
 
 ## Reviewing a proposal
 

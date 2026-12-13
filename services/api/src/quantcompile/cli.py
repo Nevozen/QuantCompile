@@ -1,4 +1,4 @@
-"""Command-line entry point: ``quantcompile serve`` and ``quantcompile openapi``."""
+"""Local server, API contract generation and offline research package verification."""
 
 from __future__ import annotations
 
@@ -7,6 +7,8 @@ import ipaddress
 import json
 import logging
 import sys
+import tempfile
+import threading
 import webbrowser
 from collections.abc import Sequence
 from pathlib import Path
@@ -18,6 +20,9 @@ from quantcompile.api.app import create_app, openapi_document
 from quantcompile.api.security import AccessPolicy, new_launch_token
 from quantcompile.application.bootstrap import open_application
 from quantcompile.config import DEFAULT_PORT, Settings, default_data_dir
+from quantcompile.datasets.models import MAX_BYTES
+from quantcompile.papers.runner import python_module_command, run_worker
+from quantcompile.research.archive import MAX_PACKAGE, digest
 
 _SOURCE_UI_DIR = Path(__file__).resolve().parents[4] / "apps" / "web" / "dist"
 
@@ -52,7 +57,61 @@ def _parser() -> argparse.ArgumentParser:
 
     openapi = commands.add_parser("openapi", help="print the OpenAPI document")
     openapi.add_argument("--output", type=Path, help="write to a file instead of stdout")
+
+    verify = commands.add_parser("verify", help="check a local research ZIP without extracting it")
+    verify.add_argument("archive", type=Path)
+    verify.add_argument("--sha256", help="check a separately obtained ZIP digest")
+    verify.add_argument("--replay", action="store_true", help="recompute with the installed SMA")
+    verify.add_argument(
+        "--csv", type=Path, help="original CSV when bars were omitted (replay only)"
+    )
     return parser
+
+
+def _bounded(path: Path, limit: int) -> bytes:
+    if not path.is_file() or path.stat().st_size > limit:
+        raise ValueError
+    with path.open("rb") as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError
+    return data
+
+
+def _verify(args: argparse.Namespace) -> int:
+    if args.csv and not args.replay:
+        print("Use --csv only with --replay.", file=sys.stderr)
+        return 2
+    try:
+        raw = _bounded(args.archive, MAX_PACKAGE)
+        fingerprint = digest(raw)
+        if args.sha256 is not None and args.sha256.lower() != fingerprint:
+            print("ZIP SHA-256 mismatch.", file=sys.stderr)
+            return 2
+        with tempfile.TemporaryDirectory() as name:
+            work = Path(name)
+            (work / "research.zip").write_bytes(raw)
+            if args.csv:
+                (work / "original.csv").write_bytes(_bounded(args.csv, MAX_BYTES))
+            command = python_module_command("quantcompile.research.verify")
+            if args.replay:
+                command.append("--replay")
+            outcome = run_worker(command, cwd=work, cancel_event=threading.Event(), timeout=180)
+    except (OSError, ValueError):
+        print("Check local input files, size limits and temporary storage.", file=sys.stderr)
+        return 2
+    if outcome.returncode != 0 or outcome.timed_out:
+        message = {
+            3: "Dataset omitted. Supply the original file with --replay --csv PATH.",
+            4: "Custom strategy not executed. Use the reviewed, isolated application workflow.",
+            5: "Replay did not reproduce the recorded results. Check the environment.",
+        }.get(outcome.returncode or 2, "Invalid or incompatible package, dataset or runtime.")
+        print(message, file=sys.stderr)
+        return 1
+    print(f"Package checksums and run bindings verified. ZIP SHA-256: {fingerprint}")
+    print("Portfolio replay matched." if args.replay else "Replay not requested.")
+    print("Checksums do not authenticate the author or verify paper claims.")
+    return 0
 
 
 def _serve(args: argparse.Namespace) -> int:
@@ -90,6 +149,8 @@ def _serve(args: argparse.Namespace) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.command == "verify":
+        return _verify(args)
     if args.command == "openapi":
         text = json.dumps(openapi_document(), indent=2, sort_keys=True) + "\n"
         if args.output:

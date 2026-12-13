@@ -151,7 +151,11 @@ it("distinguishes engine metrics, undefined ratios and an open position from clo
     [`GET ${path}`]: () => json(project),
     [`GET ${path}/runs`]: () => json({ items: [], total: 0 }),
     [`GET ${path}/runs/run-1`]: () =>
-      json({ ...run, job: { ...run.job, state: "succeeded" }, manifest: { bars: 2 } }),
+      json({
+        ...run,
+        job: { ...run.job, state: "succeeded" },
+        manifest: { bars: 2, run_id: "run-1", results_sha256: digest },
+      }),
     [`GET ${path}/runs/run-1/results`]: () =>
       json({ strategy: portfolio, benchmark: portfolio, excess_total_return: "0" }),
   });
@@ -161,4 +165,16 @@ it("distinguishes engine metrics, undefined ratios and an open position from clo
   expect(screen.getByRole("img", { name: /Equity at close/ })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "warnings (1)" }));
   expect(screen.getByText("open position at end")).toBeInTheDocument();
+  await userEvent.click(screen.getByText("Export research package"));
+  const download = screen.getByRole("button", { name: "Download research ZIP" });
+  const include = screen.getByLabelText("Include all normalized OHLCV bars");
+  expect(include).not.toBeChecked();
+  await userEvent.click(include);
+  expect(download).toBeDisabled();
+  const rights = screen.getByLabelText("I have permission to redistribute this dataset");
+  await userEvent.click(rights);
+  expect(download).toBeEnabled();
+  await userEvent.click(include);
+  await userEvent.click(include);
+  expect(download).toBeDisabled();
 });

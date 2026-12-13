@@ -5,10 +5,11 @@ from pydantic import BaseModel
 
 from quantcompile.api import schemas
 from quantcompile.api.dependencies import SessionDep, WorkspaceDep
-from quantcompile.application import runs
+from quantcompile.application import exports, runs
 from quantcompile.backtesting.models import Results
 from quantcompile.backtesting.plans import RunApproval, RunManifest, RunPlan, RunPreview, RunRequest
 from quantcompile.persistence.models import Job
+from quantcompile.research.archive import ExportOptions, digest
 from quantcompile.validation.models import Protocol, Scenario, ValidationReport
 
 router = APIRouter(prefix="/projects/{project_id}/runs", tags=["backtests"])
@@ -69,6 +70,29 @@ def read_results(
 ) -> Response:
     data = runs.results(workspace, runs.get_run(session, project_id, run_id))
     return Response(data, media_type="application/json")
+
+
+@router.post(
+    "/{run_id}/export",
+    response_class=Response,
+    responses={
+        200: {"content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}}
+    },
+)
+def export_research_package(
+    project_id: str, run_id: str, body: ExportOptions, session: SessionDep, workspace: WorkspaceDep
+) -> Response:
+    job = runs.get_run(session, project_id, run_id)
+    data = exports.build(workspace, session, job, body)
+    return Response(
+        data,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="research-{job.id}.zip"',
+            "Cache-Control": "no-store",
+            "X-Package-Sha256": digest(data),
+        },
+    )
 
 
 @router.get("/{run_id}/validation")
