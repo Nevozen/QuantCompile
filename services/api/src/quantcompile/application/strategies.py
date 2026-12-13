@@ -59,22 +59,26 @@ def _check_sma(spec: dict[str, Any]) -> None:
         )
 
 
-def _binding(row: StrategyVersion, revision: SpecificationRevision) -> str:
+def binding_digest(source: str, runtime: str, version: int, spec_sha256: str) -> str:
     return hashlib.sha256(
         canonical_json(
             {
                 "contract": "signals-v1",
-                "spec_sha256": revision.content_sha256,
-                "version": row.version,
-                "source_sha256": hashlib.sha256(row.source.encode()).hexdigest(),
-                "runtime": row.runtime,
-                "image": docker.IMAGE if row.runtime == "docker" else None,
+                "spec_sha256": spec_sha256,
+                "version": version,
+                "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
+                "runtime": runtime,
+                "image": docker.IMAGE if runtime == "docker" else None,
                 "launcher": hashlib.sha256(docker.LAUNCHER.encode()).hexdigest()
-                if row.runtime == "docker"
+                if runtime == "docker"
                 else None,
             }
         )
     ).hexdigest()
+
+
+def _binding(row: StrategyVersion, revision: SpecificationRevision) -> str:
+    return binding_digest(row.source, row.runtime, row.version, revision.content_sha256)
 
 
 def list_versions(session: Session, project_id: str) -> Sequence[StrategyVersion]:

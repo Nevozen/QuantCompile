@@ -34,6 +34,7 @@ from quantcompile.errors import AppError, ConflictError, InvalidRequestError, No
 from quantcompile.jobs.manager import Handler, JobContext, JobFailedError
 from quantcompile.persistence.models import Approval, Job, SpecificationRevision, StrategyVersion
 from quantcompile.persistence.types import utc_now
+from quantcompile.research.bindings import check_validation
 from quantcompile.strategies import docker, signals
 from quantcompile.validation import protocol
 from quantcompile.validation.evaluate import execute as validate_experiment
@@ -295,16 +296,8 @@ def validation(workspace: Workspace, job: Job) -> ValidationReport:
     invalid = ConflictError("validation_changed", "Stored validation evidence is invalid.")
     if not workspace.artifacts.verify(evidence.report_sha256):
         raise invalid
-    report = ValidationReport.model_validate_json(
-        workspace.artifacts.read_bytes(evidence.report_sha256)
-    )
-    if (
-        manifest.run_id != job.id
-        or report.approval_sha256 != review.digest()
-        or report.approval_sha256 != manifest.approval_sha256
-        or report.full_results_sha256 != manifest.results_sha256
-        or evidence.portfolios != {row.scenario: row.results_sha256 for row in report.outcomes}
-    ):
+    report = check_validation(workspace.artifacts.read_bytes(evidence.report_sha256), manifest)
+    if report is None or manifest.run_id != job.id or report.approval_sha256 != review.digest():
         raise invalid
     return report
 

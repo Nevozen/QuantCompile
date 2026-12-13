@@ -57,6 +57,14 @@ def _exposed(session: Session, plan: RunPlan, experiment: Experiment) -> bool:
 
 
 def freeze(session: Session, plan: RunPlan, bars: Sequence[Bar], request: Experiment) -> Protocol:
+    if request.claim:
+        _verify_claim(session, plan, request.claim)
+    return derive(plan, bars, request, prior_exposure=_exposed(session, plan, request))
+
+
+def derive(
+    plan: RunPlan, bars: Sequence[Bar], request: Experiment, *, prior_exposure: bool
+) -> Protocol:
     start = request.holdout_start.astimezone(UTC)
     split = next((i for i, bar in enumerate(bars) if bar.timestamp == start), -1)
     policy = plan.execution
@@ -67,8 +75,6 @@ def freeze(session: Session, plan: RunPlan, bars: Sequence[Bar], request: Experi
             "Choose an existing holdout bar open with two development bars after warm-up "
             "and at least two holdout bars.",
         )
-    if request.claim:
-        _verify_claim(session, plan, request.claim)
     fee, slip = policy.fee_bps, policy.slippage_bps
     if fee >= 9990 or slip >= 9995:
         raise InvalidRequestError(
@@ -86,7 +92,7 @@ def freeze(session: Session, plan: RunPlan, bars: Sequence[Bar], request: Experi
         development_end=bars[split - 1].timestamp,
         development_bars=split,
         holdout_bars=len(bars) - split,
-        prior_exposure=_exposed(session, plan, request),
+        prior_exposure=prior_exposure,
         grid=grid,
         prefixes=sorted({(warmup + split) // 2, split, (split + len(bars)) // 2, len(bars) - 1}),
     )
