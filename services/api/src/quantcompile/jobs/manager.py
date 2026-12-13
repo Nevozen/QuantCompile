@@ -254,7 +254,7 @@ class JobManager:
         except JobFailedError as exc:
             self._finish(job.id, "failed", error_code=exc.code, error_message=exc.message)
         except Exception:
-            logger.exception("job %s (%s) failed unexpectedly", job.id, job.type)
+            logger.error("Job %s failed unexpectedly", job.id)
             self._finish(
                 job.id,
                 "failed",
@@ -280,7 +280,7 @@ class JobManager:
             try:
                 ran = self.run_once()
             except Exception:
-                logger.exception("the job worker loop failed")
+                logger.error("The job worker loop failed")
                 ran = False
             if not ran:
                 self._wake.wait(self._poll_interval)

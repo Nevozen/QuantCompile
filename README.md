@@ -91,10 +91,14 @@ pnpm build                 # build the web UI into apps/web/dist
 uv run quantcompile serve  # start the local application and open the start-up link
 ```
 
-The server binds to `127.0.0.1:8765` only and prints a link containing a per-launch token; the UI
-works only when opened from that link ([ADR-0010](docs/adr/0010-web-ui-and-local-api-access.md)).
+The server uses loopback only (`127.0.0.1:8765` by default). It opens a private, single-launch
+link in your browser. Use `--no-browser` to print that link instead. Never share the link or
+redirect the terminal output to a shared log. If the port is busy, use `--port 0` to choose a
+free port. Stop with Ctrl+C. Only one process may open the same workspace.
+
 Data is stored in the per-user data directory (`%LOCALAPPDATA%\QuantCompile` on Windows); use
-`--data-dir` or `QUANTCOMPILE_DATA_DIR` to choose another location.
+`--data-dir` or `QUANTCOMPILE_DATA_DIR` to choose another local directory. Before upgrading,
+stop the application and back up the entire directory. See [startup and recovery](docs/recovery.md).
 
 For UI development with hot reload, run the API with the Vite origin allowed and open the link it
 prints:

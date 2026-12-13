@@ -2,12 +2,17 @@ from __future__ import annotations
 
 import hashlib
 import io
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
+from quantcompile.errors import ConflictError
 from quantcompile.storage.artifacts import ArtifactStore, ArtifactTooLargeError, atomic_write
+
+if sys.platform == "win32":
+    import _winapi
 
 
 def test_put_bytes_is_content_addressed_and_idempotent(tmp_path: Path) -> None:
@@ -36,6 +41,31 @@ def test_verify_detects_tampering(tmp_path: Path) -> None:
     stored = store.put_bytes(b"original")
     store.path(stored.sha256).write_bytes(b"changed")
     assert not store.verify(stored.sha256)
+    with pytest.raises(ConflictError, match="damaged"):
+        store.put_bytes(b"original")
+    with pytest.raises(ConflictError, match="damaged"):
+        store.put_stream(io.BytesIO(b"original"), max_bytes=20)
+    assert store.read_bytes(stored.sha256) == b"changed"
+
+
+def test_linked_artifact_directories_are_not_followed_or_cleaned(tmp_path: Path) -> None:
+    store = ArtifactStore(tmp_path / "managed")
+    external = tmp_path / "unmanaged"
+    external.mkdir()
+    digest = hashlib.sha256(b"unrelated").hexdigest()
+    marker = external / digest
+    marker.write_bytes(b"unrelated")
+    bucket = store.path(digest).parent
+    bucket.parent.mkdir(parents=True)
+    if sys.platform == "win32":
+        _winapi.CreateJunction(str(external), str(bucket))
+    else:
+        bucket.symlink_to(external, target_is_directory=True)
+    with pytest.raises(ConflictError, match="must not be links"):
+        store.read_bytes(digest)
+    with pytest.raises(ConflictError, match="must not be links"):
+        store.reconcile(set())
+    assert marker.read_bytes() == b"unrelated"
 
 
 @pytest.mark.parametrize("name", ["../../etc/passwd", "ABC", "0" * 63, "g" * 64])

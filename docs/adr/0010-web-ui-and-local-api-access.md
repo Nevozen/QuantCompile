@@ -17,9 +17,11 @@ Origin and Host checks, and CSRF and DNS-rebinding protection.
 **API access** (`quantcompile.api.security`):
 
 - `quantcompile serve` binds to a loopback address only and refuses any other host.
-- A fresh 256-bit launch token is generated at every start. The printed link carries it in the URL
+- A fresh 256-bit launch token is generated at every start. The private link carries it in the URL
   fragment (`/#token=...`), which browsers never send to servers; the UI moves it into
   `sessionStorage` for that tab and removes it from the address bar.
+  The CLI reserves the port before launch and prints the link only for `--no-browser` or
+  when the browser could not open. Development UI origins must also be local.
 - Every API route except `/api/v1/health` requires `Authorization: Bearer <token>` (constant-time
   comparison). Cookies are not used, so a cross-site page cannot ride on ambient credentials, and
   browsers cannot attach the header cross-origin without a CORS preflight, which is never approved.

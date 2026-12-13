@@ -132,6 +132,19 @@ def test_sample_approvals_determinism_and_recovery(
         restarted.close()
 
 
+def test_changed_primary_evidence_prevents_serving_and_reusing_approval(
+    client: TestClient, example_run: tuple[str, dict[str, str]], workspace: Workspace
+) -> None:
+    url, request = example_run
+    approval = _approval(client, url, request)
+    [paper] = client.get(url.removesuffix("/runs") + "/papers").json()["items"]
+    workspace.artifacts.path(paper["sha256"]).write_bytes(b"damaged study")
+    original = client.get(f"/api/v1/papers/{paper['id']}/file")
+    assert original.json()["error"]["code"] == "paper_changed"
+    assert client.post(url, json=approval).json()["error"]["code"] == "source_changed"
+    assert client.get(url).json()["total"] == 0
+
+
 def test_restricted_window_and_execution_overrides(
     client: TestClient,
     example_run: tuple[str, dict[str, str]],

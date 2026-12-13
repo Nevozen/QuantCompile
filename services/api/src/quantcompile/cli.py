@@ -6,12 +6,15 @@ import argparse
 import ipaddress
 import json
 import logging
+import socket
 import sys
 import tempfile
 import threading
 import webbrowser
 from collections.abc import Sequence
+from contextlib import closing
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import uvicorn
 
@@ -21,6 +24,7 @@ from quantcompile.api.security import AccessPolicy, new_launch_token
 from quantcompile.application.bootstrap import open_application
 from quantcompile.config import DEFAULT_PORT, Settings, default_data_dir
 from quantcompile.datasets.models import MAX_BYTES
+from quantcompile.errors import AppError
 from quantcompile.papers.runner import python_module_command, run_worker
 from quantcompile.research.archive import MAX_PACKAGE, digest
 
@@ -29,11 +33,23 @@ _SOURCE_UI_DIR = Path(__file__).resolve().parents[4] / "apps" / "web" / "dist"
 
 def _loopback(value: str) -> str:
     try:
-        if ipaddress.ip_address(value).is_loopback:
-            return value
+        address = ipaddress.ip_address(value)
+        if address.is_loopback and "%" not in value:
+            return str(address)
     except ValueError:
         pass
     raise argparse.ArgumentTypeError("the API binds to a loopback address only, e.g. 127.0.0.1")
+
+
+def _development_origin(value: str) -> str:
+    parts = urlsplit(value)
+    if parts.hostname and parts.port and parts.scheme == "http":
+        host = "localhost" if parts.hostname == "localhost" else _loopback(parts.hostname)
+        authority = f"[{host}]" if ":" in host else host
+        expected = f"http://{authority}:{parts.port}"
+        if value in {expected, expected + "/"}:
+            return expected
+    raise argparse.ArgumentTypeError("use a local UI origin, e.g. http://localhost:5173")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -44,11 +60,14 @@ def _parser() -> argparse.ArgumentParser:
     serve = commands.add_parser("serve", help="start the local application")
     serve.add_argument("--data-dir", type=Path, help="user data directory")
     serve.add_argument("--host", type=_loopback, default="127.0.0.1")
-    serve.add_argument("--port", type=int, default=DEFAULT_PORT)
+    serve.add_argument(
+        "--port", type=int, default=DEFAULT_PORT, help="local port (0: choose a free port)"
+    )
     serve.add_argument("--ui-dir", type=Path, help="built web UI (default: apps/web/dist)")
     serve.add_argument(
         "--dev-ui-origin",
         action="append",
+        type=_development_origin,
         default=[],
         metavar="URL",
         help="also accept requests from this development UI origin, e.g. http://localhost:5173",
@@ -114,36 +133,64 @@ def _verify(args: argparse.Namespace) -> int:
     return 0
 
 
-def _serve(args: argparse.Namespace) -> int:
+def _serve(args: argparse.Namespace, listener: socket.socket) -> int:
+    if not 0 <= args.port <= 65535:
+        print("Use a port between 0 and 65535.", file=sys.stderr)
+        return 2
+    try:
+        if sys.platform == "win32":
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind((args.host, args.port))
+        listener.listen()
+    except OSError:
+        print(
+            "Cannot reserve the local port. Close the other listener or use --port 0.",
+            file=sys.stderr,
+        )
+        return 1
     settings = Settings(
-        data_dir=args.data_dir or default_data_dir(), host=args.host, port=args.port
+        data_dir=(args.data_dir or default_data_dir()).expanduser().resolve(),
+        host=args.host,
+        port=listener.getsockname()[1],
     )
     ui_dir: Path = args.ui_dir or _SOURCE_UI_DIR
     token = new_launch_token()
     policy = AccessPolicy.for_local(
         token=token, host=settings.host, port=settings.port, extra_origins=args.dev_ui_origin
     )
-    workspace = open_application(settings)
     try:
+        workspace = open_application(settings)
+    except AppError as error:
+        print(error.message, file=sys.stderr)
+        return 1
+    except Exception:
+        print(
+            "Cannot open the workspace. Check permissions and the database version.",
+            file=sys.stderr,
+        )
+        return 1
+    with closing(workspace):
         app = create_app(workspace, policy, ui_dir=ui_dir)
-        origin = (args.dev_ui_origin or [f"http://{settings.host}:{settings.port}"])[0]
-        url = f"{origin.rstrip('/')}/#token={token}"
+        host = f"[{settings.host}]" if ":" in settings.host else settings.host
+        origin = (args.dev_ui_origin or [f"http://{host}:{settings.port}"])[0]
+        url = f"{origin}/#token={token}"
         if not (ui_dir / "index.html").is_file() and not args.dev_ui_origin:
             print(f"No built web UI at {ui_dir}; only the API is available.", file=sys.stderr)
-        print(f"QuantCompile {__version__}: data in {settings.data_dir}", file=sys.stderr)
-        print(f"Open {url}", file=sys.stderr)
-        if not args.no_browser:
-            webbrowser.open(url)
-        uvicorn.run(
+        print(f"QuantCompile {__version__} at {origin}", file=sys.stderr)
+        if args.no_browser or not webbrowser.open(url):
+            print(f"Open {url}", file=sys.stderr, flush=True)
+        config = uvicorn.Config(
             app,
             host=settings.host,
             port=settings.port,
             server_header=False,
             proxy_headers=False,
+            access_log=False,
             log_level="info",
         )
-    finally:
-        workspace.close()
+        uvicorn.Server(config).run(sockets=[listener])
     return 0
 
 
@@ -159,7 +206,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             sys.stdout.write(text)
         return 0
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    return _serve(args)
+    family = socket.AF_INET6 if ":" in args.host else socket.AF_INET
+    with socket.socket(family, socket.SOCK_STREAM) as listener:
+        return _serve(args, listener)
 
 
 if __name__ == "__main__":

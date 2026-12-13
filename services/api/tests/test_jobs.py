@@ -66,7 +66,9 @@ def test_handler_failure_keeps_its_error_code(workspace: Workspace) -> None:
     assert job.result is None
 
 
-def test_unexpected_exception_fails_without_leaking_details(workspace: Workspace) -> None:
+def test_unexpected_exception_fails_without_leaking_details(
+    workspace: Workspace, caplog: pytest.LogCaptureFixture
+) -> None:
     def handler(context: JobContext) -> None:
         raise RuntimeError("secret path C:/Users/someone")
 
@@ -76,6 +78,8 @@ def test_unexpected_exception_fails_without_leaking_details(workspace: Workspace
     job = _job(workspace, job_id)
     assert (job.state, job.error_code) == ("failed", "internal_error")
     assert "secret" not in (job.error_message or "")
+    assert job_id in caplog.text
+    assert "secret path" not in caplog.text
 
 
 def test_cancelling_a_queued_job_prevents_it_from_running(workspace: Workspace) -> None:
@@ -128,7 +132,10 @@ def test_jobs_left_running_by_a_crash_are_interrupted_on_start(settings: Setting
     with first.sessions.begin() as session:
         session.add(Job(id="crashed", type="noop", input={}, state="running"))
         session.add(Job(id="waiting", type="noop", input={}, state="queued"))
-    first.engine.dispose()
+    with pytest.raises(ConflictError, match="Cannot lock"):
+        Workspace.open(settings)
+    assert _job(first, "crashed").state == "running"
+    first.close()
 
     second = Workspace.open(settings)
     try:
