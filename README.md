@@ -22,8 +22,10 @@ What works today, locally and without any AI provider:
   and against the paper's text, with immutable revisions and approval bound to a content hash.
 - Local CSV dataset imports: map OHLCV headers, inspect normalized bars, coverage, gaps and
   provenance, and preserve both raw CSV and immutable Parquet versions.
+- Review Python signal code and its diff against an approved specification. The unchanged
+  SMA example works offline; other code requires local Linux containers.
 
-Not available yet: strategy code, backtests, validation, exports and AI agent
+Not available yet: backtests, validation, exports and AI agent
 connections (Phases 2 to 4). QuantCompile is research software. It is not investment advice, it
 does not guarantee that any strategy is profitable, and the MVP will not place real orders.
 
@@ -109,8 +111,7 @@ In a project, open **Datasets → Import CSV**. Choose
 [`syn-usd-1d.csv`](fixtures/datasets/synthetic/syn-usd-1d.csv), enter `SYN/USD` as the symbol,
 `synthetic` as the venue, `QuantCompile fixture` as the source and `MIT` as the license.
 Keep `1d`, `UTC`, bar open and the default headers. The preview should show 731 bars from
-2020-01-01 through 2021-12-31, with no gaps. The example project does not import this file
-automatically.
+2020-01-01 through 2021-12-31, with no gaps. New example projects already include these bars.
 
 For your own data, use a comma-separated UTF-8 file up to 10 MiB and 100,000 bars. Map six
 distinct headers and declare the IANA time zone. Use ISO 8601 dates or timestamps and plain
@@ -118,6 +119,18 @@ decimals (up to 20 whole and 18 fractional digits). A bar close means the **excl
 not the last millisecond of the bar. Fixed intervals run continuously, so market closures also
 appear as gaps. Duplicates and invalid bars reject the entire import. Each successful import
 adds a version; identical files share storage. See [ADR-0012](docs/adr/0012-normalized-parquet.md).
+
+## Reviewing a strategy
+
+Open the example project and its specification. Review the two cost assumptions; if you accept
+them, check each, save a new revision and approve that revision with your name. Follow **Review
+strategy code**, load the SMA example, compare it to the paper and save version 1. Approve or
+reject the exact version. Saving and reviewing never run Python. Edits always create new drafts.
+
+For custom Python, start a local Linux Docker engine and follow **Settings → Strategy isolation**
+to pull the pinned Python image. No user-provided source runs on the host. The worker receives
+only the selected bars and parameters; it cannot supply performance figures. See the
+[signal contract and limitations](docs/adr/0013-strategy-versions.md).
 
 ## Checks
 

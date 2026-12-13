@@ -11,7 +11,7 @@ from importlib.resources import files
 from itertools import pairwise
 from operator import itemgetter
 from pathlib import Path
-from typing import NamedTuple, TextIO
+from typing import TextIO
 from zoneinfo import ZoneInfo
 
 import pyarrow as pa  # type: ignore[import-untyped]
@@ -20,6 +20,7 @@ import pyarrow.parquet as pq  # type: ignore[import-untyped]
 from quantcompile.datasets.models import (
     INTERVALS,
     MAX_BARS,
+    Bar,
     DatasetImport,
     DatasetReport,
     Gap,
@@ -33,15 +34,6 @@ _TIMESTAMP = re.compile(
     r"(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])?)?"
 )
 _DECIMAL = re.compile(r"[+-]?[0-9]{1,20}(?:\.[0-9]{1,18})?")
-
-
-class Bar(NamedTuple):
-    timestamp: datetime
-    open: Decimal
-    high: Decimal
-    low: Decimal
-    close: Decimal
-    volume: Decimal
 
 
 def _zone(key: str) -> ZoneInfo:

@@ -1,4 +1,5 @@
 import {
+  CodeXml,
   Database,
   FileText,
   FlaskConical,
@@ -23,6 +24,7 @@ export const projectSections: { path: string; label: string; icon: NavItem["icon
   { path: "", label: "Overview", icon: LayoutDashboard },
   { path: "papers", label: "Papers", icon: FileText },
   { path: "specifications", label: "Specifications", icon: ListChecks },
+  { path: "strategies", label: "Strategies", icon: CodeXml },
   { path: "datasets", label: "Datasets", icon: Database },
 ];
 

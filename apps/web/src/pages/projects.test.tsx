@@ -126,6 +126,8 @@ describe("projects", () => {
 describe("settings", () => {
   it("states that AI providers are unavailable and manual mode works", async () => {
     mockApi({
+      "GET /api/v1/strategy-environment": () =>
+        json({ docker_ready: false, message: "Start Docker", image: "pinned", sma_source: "" }),
       "GET /api/v1/settings": () =>
         json({
           version: "0.1.0",
@@ -145,5 +147,6 @@ describe("settings", () => {
     expect(await screen.findByText("C:/data")).toBeInTheDocument();
     expect(screen.getByText(/works in manual mode/i)).toBeInTheDocument();
     expect(screen.getByText("50 MiB")).toBeInTheDocument();
+    expect(await screen.findByText("docker pull pinned")).toBeInTheDocument();
   });
 });

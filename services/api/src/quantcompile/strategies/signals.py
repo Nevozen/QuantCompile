@@ -1,0 +1,90 @@
+"""The only worker output accepted by the accounting engine."""
+
+from __future__ import annotations
+
+import json
+import threading
+from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from importlib.resources import files
+from itertools import zip_longest
+from typing import Any, NamedTuple
+
+from quantcompile.datasets.models import Bar
+from quantcompile.errors import InvalidRequestError
+from quantcompile.jobs.manager import JobCancelledError
+from quantcompile.strategies import docker, sma
+from quantcompile_contracts.specification import canonical_json
+
+SMA_SOURCE = (files("quantcompile.strategies") / "sma.py").read_text(encoding="utf-8")
+
+
+class Signal(NamedTuple):
+    entry: bool
+    exit: bool
+
+
+def _inputs(bars: Sequence[Bar]) -> list[dict[str, str]]:
+    return [
+        {
+            "timestamp": bar.timestamp.isoformat().replace("+00:00", "Z"),
+            "open": format(bar.open, "f"),
+            "high": format(bar.high, "f"),
+            "low": format(bar.low, "f"),
+            "close": format(bar.close, "f"),
+            "volume": format(bar.volume, "f"),
+        }
+        for bar in bars
+    ]
+
+
+def _validated(raw: Iterable[object], inputs: list[dict[str, str]], warmup: int) -> list[Signal]:
+    output: list[Signal] = []
+    for i, (row, bar) in enumerate(zip_longest(raw, inputs)):
+        if (
+            not isinstance(row, (list, tuple))
+            or len(row) != 3
+            or bar is None
+            or row[0] != bar["timestamp"]
+            or not isinstance(row[1], bool)
+            or not isinstance(row[2], bool)
+        ):
+            raise InvalidRequestError(
+                "invalid_signals", f"Expected one aligned timestamp and two booleans at bar {i}."
+            )
+        if row[1] and row[2]:
+            raise InvalidRequestError("conflicting_signals", f"Conflicting signals at bar {i}.")
+        if i < warmup and (row[1] or row[2]):
+            raise InvalidRequestError("signal_during_warmup", f"Signal during warm-up at bar {i}.")
+        output.append(Signal(row[1], row[2]))
+    return output
+
+
+def generate(
+    source: str, bars: Sequence[Bar], spec: dict[str, Any], cancel: threading.Event
+) -> list[Signal]:
+    if cancel.is_set():
+        raise JobCancelledError
+    inputs = _inputs(bars)
+    params = {name: item["value"] for name, item in spec["parameters"].items()}
+    warmup = spec["warmup_bars"]
+    if source == SMA_SOURCE:
+        # Call only the packaged function. No text supplied by the user runs on the host.
+        return _validated(sma.generate_signals(inputs, params, warmup), inputs, warmup)
+    payload = canonical_json({"source": source, "bars": inputs, "params": params, "warmup": warmup})
+    data = docker.isolated(payload, len(inputs), cancel)
+    try:
+        return _validated((json.loads(line) for line in data.splitlines()), inputs, warmup)
+    except (ValueError, RecursionError) as exc:
+        raise InvalidRequestError("invalid_signals", "Invalid worker response.") from exc
+
+
+def preflight(source: str, spec: dict[str, Any], cancel: threading.Event) -> None:
+    """Exercise the contract on deterministic data before sharing any selected bars."""
+    start = datetime(2000, 1, 1, tzinfo=UTC)
+    bars = []
+    for i in range(min(1024, spec["warmup_bars"] + 64)):
+        value = Decimal(100 + i % 13)
+        bars.append(Bar(start + timedelta(days=i), value, value, value, value, Decimal(100)))
+    generate(source, bars, spec, cancel)

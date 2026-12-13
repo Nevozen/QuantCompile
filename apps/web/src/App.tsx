@@ -13,6 +13,7 @@ import { ProjectsPage } from "./pages/ProjectsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SpecificationPage } from "./pages/SpecificationPage";
 import { SpecificationsPage } from "./pages/SpecificationsPage";
+import { StrategiesPage } from "./pages/StrategiesPage";
 
 export const routes: RouteObject[] = [
   {
@@ -29,6 +30,7 @@ export const routes: RouteObject[] = [
       { path: "projects/:projectId/papers", element: <PapersPage /> },
       { path: "projects/:projectId/papers/:paperId", element: <PaperPage /> },
       { path: "projects/:projectId/specifications", element: <SpecificationsPage /> },
+      { path: "projects/:projectId/strategies", element: <StrategiesPage /> },
       {
         path: "projects/:projectId/specifications/:specId",
         element: <SpecificationPage />,

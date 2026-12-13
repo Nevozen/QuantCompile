@@ -1,0 +1,21 @@
+"""Runs only inside the disposable worker image, never imported by the host."""
+import ast
+import json
+import sys
+from decimal import Decimal
+
+request = json.load(sys.stdin, parse_float=Decimal)
+module = ast.parse(request["source"], filename="strategy.py")
+allowed = {"decimal", "math", "statistics", "itertools", "collections", "collections.abc"}
+for node in ast.walk(module):
+    if isinstance(node, ast.Import) and any(name.name not in allowed for name in node.names):
+        sys.exit(20)
+    if isinstance(node, ast.ImportFrom) and (node.level or node.module not in allowed):
+        sys.exit(20)
+    if isinstance(node, ast.Name) and node.id in {"__import__", "eval", "exec", "compile"}:
+        sys.exit(20)
+
+namespace = {"__name__": "strategy"}
+exec(compile(module, "strategy.py", "exec"), namespace)
+for row in namespace["generate_signals"](request["bars"], request["params"], request["warmup"]):
+    print(json.dumps(row, separators=(",", ":"), allow_nan=False))

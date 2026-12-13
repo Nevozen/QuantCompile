@@ -137,6 +137,62 @@ describe("specification editor", () => {
   });
 });
 
+it("stages code from an approved revision and reviews only the saved version", async () => {
+  const user = userEvent.setup();
+  const spec = revision({ status: "approved" });
+  let staged = false;
+  const row = {
+    id: "st1",
+    project_id: "p1",
+    specification_revision_id: spec.id,
+    source: "example",
+    version: 1,
+    status: "draft",
+    runtime: "builtin_sma",
+    source_sha256: "b".repeat(64),
+    content_sha256: HASH,
+  };
+  const calls = mockApi({
+    "GET /api/v1/projects/p1": () => json(project),
+    "GET /api/v1/projects/p1/specifications": () => json({ items: [specification(spec)] }),
+    "GET /api/v1/specifications/s1/revisions/1": () => json(spec),
+    "GET /api/v1/strategy-environment": () => json({ docker_ready: false, sma_source: "example" }),
+    "GET /api/v1/projects/p1/strategies": () => json({ items: staged ? [row] : [] }),
+    "GET /api/v1/projects/p1/strategies/st1": () => json(row),
+    "POST /api/v1/projects/p1/strategies": () => {
+      staged = true;
+      return json(row, 201);
+    },
+    "POST /api/v1/projects/p1/strategies/st1/review": () => {
+      row.status = "approved";
+      return json(row);
+    },
+  });
+  renderApp("/projects/p1/strategies");
+  const load = await screen.findByRole("button", { name: "Load SMA example" });
+  await waitFor(() => expect(load).toBeEnabled());
+  await user.click(load);
+  await user.click(screen.getByRole("button", { name: "Save as v1" }));
+  await screen.findByRole("button", { name: "Approve code" });
+  await expect(calls.find((call) => call.method === "POST")!.json()).resolves.toEqual({
+    specification_revision_id: "r1",
+    source: "example",
+    base_version: 0,
+  });
+  await user.type(screen.getByLabelText("Python source"), "#");
+  expect(screen.queryByRole("button", { name: "Approve code" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Discard edits" }));
+  await user.click(screen.getByRole("button", { name: "Approve code" }));
+  await user.clear(screen.getByLabelText("Approved by"));
+  await user.type(screen.getByLabelText("Approved by"), "Dev");
+  await user.click(screen.getByRole("button", { name: "Approve" }));
+  await expect(calls.find((call) => call.url.endsWith("/review"))!.json()).resolves.toEqual({
+    reviewer: "Dev",
+    decision: "approved",
+    content_sha256: HASH,
+  });
+});
+
 describe("manual analysis", () => {
   it("starts from unknown findings and saves cited evidence", async () => {
     const user = userEvent.setup();

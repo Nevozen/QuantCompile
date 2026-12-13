@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 
 import { useSettings } from "../api/queries";
+import { useStrategyEnvironment } from "../api/strategies";
 import { ErrorState, LoadingState } from "../components/states";
-import { PageHeader, Section } from "../components/ui";
+import { Button, PageHeader, Section } from "../components/ui";
 import { formatBytes } from "../lib/format";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -16,6 +17,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 export function SettingsPage() {
   const settings = useSettings();
+  const runtime = useStrategyEnvironment();
   return (
     <>
       <PageHeader title="Settings" description="Local storage, privacy and capabilities." />
@@ -42,6 +44,27 @@ export function SettingsPage() {
               Telemetry is {settings.data.telemetry}. Papers, specifications and other project data
               stay in the data directory on this computer.
             </p>
+          </Section>
+          <Section title="Strategy isolation">
+            <div className="space-y-2 text-sm">
+              <p>
+                Only the unchanged SMA example works without Docker. Custom Python requires Linux
+                containers.
+              </p>
+              {runtime.isPending ? (
+                <LoadingState label="Checking Docker..." />
+              ) : runtime.isError ? (
+                <ErrorState error={runtime.error} />
+              ) : (
+                <>
+                  <p>{runtime.data.message}</p>
+                  <code className="block break-all text-xs">docker pull {runtime.data.image}</code>
+                </>
+              )}
+              <Button disabled={runtime.isFetching} onClick={() => void runtime.refetch()}>
+                Check Docker
+              </Button>
+            </div>
           </Section>
           <Section title="AI providers">
             <p className="text-sm">

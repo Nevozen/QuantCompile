@@ -207,6 +207,32 @@ class SpecificationRevision(Base):
     approved_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
 
+class StrategyVersion(Base):
+    __tablename__ = "strategy_versions"
+    __table_args__ = (
+        UniqueConstraint("specification_revision_id", "version"),
+        CheckConstraint(_in("status", (*REVISION_STATES, "rejected")), name="status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    specification_revision_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("specification_revisions.id", ondelete="CASCADE")
+    )
+    version: Mapped[int] = mapped_column(Integer)
+    origin: Mapped[str] = mapped_column(String(32))
+    runtime: Mapped[str] = mapped_column(String(32))
+    source: Mapped[str] = mapped_column(Text)
+    source_sha256: Mapped[str] = mapped_column(String(64))
+    content_sha256: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="draft")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
+    decided_by: Mapped[str | None] = mapped_column(String(200))
+    decided_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
 class Approval(Base):
     """Audit record of a decision, bound to the exact content hash it applied to."""
 

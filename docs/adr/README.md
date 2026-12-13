@@ -29,3 +29,4 @@ the evidence behind it and its consequences.
 | [0010](0010-web-ui-and-local-api-access.md) | Web UI stack and local API access control | Accepted |
 | [0011](0011-analysis-contract-and-revisions.md) | Paper analysis contract, immutable revisions and hash-bound approval | Accepted |
 | [0012](0012-normalized-parquet.md) | Normalized OHLCV Parquet v1 | Accepted |
+| [0013](0013-strategy-versions.md) | Strategy versions and the signals-only worker | Accepted |

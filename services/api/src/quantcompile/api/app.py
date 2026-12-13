@@ -23,6 +23,7 @@ from quantcompile.api.routes import (
     papers,
     projects,
     specifications,
+    strategies,
     system,
 )
 from quantcompile.api.security import AccessPolicy, LocalAccessMiddleware, error_body
@@ -98,7 +99,7 @@ def _ui_router(ui_dir: Path) -> APIRouter:
 
 def _api_router() -> APIRouter:
     api = APIRouter(prefix=API_V1, responses=_ERROR_RESPONSES)
-    for module in (system, projects, papers, analyses, specifications, datasets, jobs):
+    for module in (system, projects, papers, analyses, specifications, datasets, strategies, jobs):
         api.include_router(module.router)
     return api
 
