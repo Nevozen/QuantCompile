@@ -37,3 +37,4 @@ the evidence behind it and its consequences.
 | [0018](0018-research-packages.md) | Inspectable packages with constrained offline replay | Accepted |
 | [0019](0019-workspace-ownership.md) | Exclusive ownership and recovery before serving a workspace | Accepted |
 | [0020](0020-web-only.md) | Local web application as the only distribution target | Accepted |
+| [0021](0021-parquet-import.md) | Bounded Parquet import and verified windows | Accepted |

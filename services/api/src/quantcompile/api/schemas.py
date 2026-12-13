@@ -39,6 +39,8 @@ class Limits(BaseModel):
     max_pdf_pages: int
     max_csv_bytes: int
     max_csv_rows: int
+    max_parquet_bytes: int
+    max_parquet_rows: int
 
 
 class SystemSettings(BaseModel):
@@ -161,7 +163,7 @@ class DatasetVersion(Response):
     id: str
     project_id: str
     declaration: DatasetImport
-    csv_sha256: Sha256
+    csv_sha256: Sha256 = Field(description="Original source digest (CSV or Parquet; v1 field name)")
     parquet_sha256: Sha256
     report_sha256: Sha256
     created_at: datetime

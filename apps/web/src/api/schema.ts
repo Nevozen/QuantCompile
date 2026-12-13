@@ -1125,6 +1125,11 @@ export interface components {
             license: string;
             /** Source */
             source: string;
+            /**
+             * Source Format
+             * @enum {string}
+             */
+            source_format?: "csv" | "parquet";
             /** Symbol */
             symbol: string;
             /**
@@ -1156,9 +1161,9 @@ export interface components {
             first_timestamp: string;
             /**
              * Format Version
-             * @constant
+             * @enum {integer}
              */
-            format_version: 1;
+            format_version: 1 | 2;
             /** Gaps */
             gaps: components["schemas"]["Gap"][];
             /**
@@ -1186,7 +1191,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /** Csv Sha256 */
+            /**
+             * Csv Sha256
+             * @description Original source digest (CSV or Parquet; v1 field name)
+             */
             csv_sha256: string;
             declaration: components["schemas"]["DatasetImport"];
             /** Id */
@@ -1411,6 +1419,10 @@ export interface components {
             max_csv_bytes: number;
             /** Max Csv Rows */
             max_csv_rows: number;
+            /** Max Parquet Bytes */
+            max_parquet_bytes: number;
+            /** Max Parquet Rows */
+            max_parquet_rows: number;
             /** Max Pdf Bytes */
             max_pdf_bytes: number;
             /** Max Pdf Pages */

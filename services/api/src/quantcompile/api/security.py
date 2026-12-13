@@ -13,6 +13,7 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import re
 import secrets
 import uuid
 from collections.abc import Iterable
@@ -23,9 +24,12 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from quantcompile.agents.access import MCP_PATH, Connections
+from quantcompile.datasets.models import MAX_PARQUET_BYTES
 
 logger = logging.getLogger(__name__)
 API_PREFIX: Final = "/api/"
+REQUEST_OVERHEAD_BYTES: Final = 1024 * 1024
+_DATASET_UPLOAD = re.compile(r"/api/v1/projects/[^/]+/datasets")
 PUBLIC_API_PATHS: Final = frozenset({"/api/v1/health"})
 UI_CONTENT_SECURITY_POLICY: Final = "; ".join(
     [
@@ -104,7 +108,7 @@ class LocalAccessMiddleware:
         headers = Headers(scope=scope)
         path: str = scope["path"]
         is_api = path.startswith(API_PREFIX)
-        rejection = self._check(headers, path, is_api)
+        rejection = self._check(headers, path, is_api, scope.get("method"))
         if rejection is None and path == MCP_PATH:
             grant = self.connections.authorize(headers.get("authorization", ""))
             if grant is None:
@@ -162,7 +166,9 @@ class LocalAccessMiddleware:
         )
         await send({"type": "http.response.body", "body": body})
 
-    def _check(self, headers: Headers, path: str, is_api: bool) -> tuple[int, str, str] | None:
+    def _check(
+        self, headers: Headers, path: str, is_api: bool, method: str | None
+    ) -> tuple[int, str, str] | None:
         if headers.get("host", "").lower() not in self.policy.allowed_hosts:
             return 400, "invalid_host", "the request was sent to an unexpected host name"
         origin = headers.get("origin")
@@ -183,6 +189,12 @@ class LocalAccessMiddleware:
         if "transfer-encoding" in headers or (path == MCP_PATH and not int(length)):
             return 400, "invalid_length", "A fixed-length request is required."
         limit = 512 * 1024 if path == MCP_PATH else self.max_body_bytes
+        if (
+            method == "POST"
+            and _DATASET_UPLOAD.fullmatch(path)
+            and headers.get("content-type", "").partition(";")[0].lower() == "multipart/form-data"
+        ):
+            limit = MAX_PARQUET_BYTES + REQUEST_OVERHEAD_BYTES
         if int(length) > limit:
             return 413, "too_large", f"requests are limited to {limit} bytes"
         return None

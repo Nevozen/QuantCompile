@@ -28,6 +28,8 @@ def build(workspace: Workspace, session: Session, job: Job, options: ExportOptio
     if options.results_sha256 != manifest.results_sha256 or plan.project_id != job.project_id:
         raise ConflictError("stale_export", "Review the selected run before exporting.")
     runs.verify_sources(workspace, plan.paper_sha256, plan.csv_sha256)
+    if options.include_dataset and plan.dataset.source_format == "parquet":
+        raise InvalidRequestError("dataset_omitted", "Parquet inputs are replayed separately.")
     if options.include_dataset and not (
         options.redistribution_confirmed and can_include(plan.dataset, plan.csv_sha256)
     ):
@@ -121,6 +123,6 @@ def build(workspace: Workspace, session: Session, job: Job, options: ExportOptio
     if options.include_dataset:
         if not workspace.artifacts.exists(plan.parquet_sha256):
             raise ConflictError("dataset_missing", "The normalized dataset is missing.")
-        bars = read_bars(workspace.artifacts.read_bytes(plan.parquet_sha256), plan.parquet_sha256)
+        bars = read_bars(workspace.artifacts.path(plan.parquet_sha256), plan.parquet_sha256)
         members["dataset.csv"] = report.normalized_csv(bars)
     return pack(members, manifest)

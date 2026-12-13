@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import platform
-from datetime import timedelta
+from datetime import datetime, timedelta
 from importlib.metadata import version
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
@@ -28,8 +29,8 @@ from quantcompile.backtesting.plans import (
     execution,
     window,
 )
-from quantcompile.datasets.models import Bar, DatasetImport
-from quantcompile.datasets.reader import read_bars
+from quantcompile.datasets.models import INTERVALS, MAX_BARS, Bar, DatasetImport, DatasetReport
+from quantcompile.datasets.reader import read_bars, read_timeline
 from quantcompile.errors import AppError, ConflictError, InvalidRequestError, NotFoundError
 from quantcompile.jobs.manager import Handler, JobContext, JobFailedError
 from quantcompile.persistence.models import Approval, Job, SpecificationRevision, StrategyVersion
@@ -46,6 +47,19 @@ BACKTEST = "backtest"
 REVIEW_TTL = timedelta(minutes=15)
 
 
+def _position(report: DatasetReport, stamp: datetime, interval: timedelta) -> int:
+    offset, remainder = divmod(stamp - report.first_timestamp, interval)
+    for gap in report.gaps:
+        if stamp < gap.first_missing:
+            break
+        if stamp < gap.first_missing + gap.missing_bars * interval:
+            raise InvalidRequestError("missing_endpoint", "The selected endpoint falls in a gap.")
+        offset -= gap.missing_bars
+    if remainder:
+        raise InvalidRequestError("missing_endpoint", "Choose existing UTC bar opens as endpoints.")
+    return offset
+
+
 def prepare(
     session: Session, workspace: Workspace, project_id: str, request: RunRequest
 ) -> RunPlan:
@@ -60,6 +74,13 @@ def prepare(
     policy, overrides = execution(spec, declaration, request)
     report = datasets.read_report(workspace.artifacts, data)
     start, end = window(request, report.first_timestamp, report.last_timestamp)
+    if report.rows > MAX_BARS:
+        interval = INTERVALS[declaration.timeframe]
+        rows = _position(report, end, interval) - _position(report, start, interval) + 1
+        if rows > MAX_BARS:
+            raise InvalidRequestError(
+                "window_too_large", "Choose a backtest window of at most 100,000 bars."
+            )
     if report.rows <= policy.warmup_bars + 1:
         raise InvalidRequestError("insufficient_data", "Need two or more bars after warm-up.")
     return RunPlan(
@@ -93,7 +114,7 @@ def prepare(
 def verify_sources(workspace: Workspace, pdf_sha256: str, csv_sha256: str) -> None:
     if not workspace.artifacts.verify(pdf_sha256) or not workspace.artifacts.verify(csv_sha256):
         raise ConflictError(
-            "source_changed", "The original PDF or CSV is missing or no longer matches its hash."
+            "source_changed", "The original PDF or dataset is missing or does not match its hash."
         )
 
 
@@ -106,11 +127,16 @@ def preview(
     submission: RunApproval | None = None,
 ) -> RunPreview:
     plan = prepare(session, workspace, project_id, request)
-    study = (
-        protocol.freeze(session, plan, read_window(workspace, plan), request.experiment)
-        if request.experiment
-        else None
-    )
+    study = None
+    if request.experiment:
+        timeline = read_timeline(
+            _dataset(workspace, plan),
+            plan.parquet_sha256,
+            plan.start,
+            plan.end,
+            request.experiment.holdout_start,
+        )
+        study = protocol.freeze(session, plan, timeline, request.experiment)
     review = RunReview(
         approval_id=submission.approval_id if submission else uuid4(),
         expires_at=submission.expires_at if submission else utc_now() + REVIEW_TTL,
@@ -166,11 +192,15 @@ def enqueue(workspace: Workspace, project_id: str, body: RunApproval) -> Job:
     return job
 
 
-def read_window(workspace: Workspace, plan: RunPlan) -> list[Bar]:
-    if not workspace.artifacts.exists(plan.parquet_sha256):
+def _dataset(workspace: Workspace, plan: RunPlan) -> Path:
+    path = workspace.artifacts.path(plan.parquet_sha256)
+    if not path.is_file():
         raise ConflictError("dataset_missing", "The normalized dataset is missing.")
-    bars = read_bars(workspace.artifacts.read_bytes(plan.parquet_sha256), plan.parquet_sha256)
-    selected = [bar for bar in bars if plan.start <= bar.timestamp <= plan.end]
+    return path
+
+
+def read_window(workspace: Workspace, plan: RunPlan) -> list[Bar]:
+    selected = read_bars(_dataset(workspace, plan), plan.parquet_sha256, plan.start, plan.end)
     if not selected or selected[0].timestamp != plan.start or selected[-1].timestamp != plan.end:
         raise InvalidRequestError("missing_endpoint", "Choose existing UTC bar opens as endpoints.")
     if len(selected) <= plan.execution.warmup_bars + 1:

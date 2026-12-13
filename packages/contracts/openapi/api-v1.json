@@ -898,6 +898,14 @@
             "title": "Source",
             "type": "string"
           },
+          "source_format": {
+            "enum": [
+              "csv",
+              "parquet"
+            ],
+            "title": "Source Format",
+            "type": "string"
+          },
           "symbol": {
             "maxLength": 128,
             "minLength": 1,
@@ -976,7 +984,10 @@
             "type": "string"
           },
           "format_version": {
-            "const": 1,
+            "enum": [
+              1,
+              2
+            ],
             "title": "Format Version",
             "type": "integer"
           },
@@ -1046,6 +1057,7 @@
             "type": "string"
           },
           "csv_sha256": {
+            "description": "Original source digest (CSV or Parquet; v1 field name)",
             "pattern": "^[0-9a-f]{64}$",
             "title": "Csv Sha256",
             "type": "string"
@@ -1615,6 +1627,14 @@
             "title": "Max Csv Rows",
             "type": "integer"
           },
+          "max_parquet_bytes": {
+            "title": "Max Parquet Bytes",
+            "type": "integer"
+          },
+          "max_parquet_rows": {
+            "title": "Max Parquet Rows",
+            "type": "integer"
+          },
           "max_pdf_bytes": {
             "title": "Max Pdf Bytes",
             "type": "integer"
@@ -1628,7 +1648,9 @@
           "max_pdf_bytes",
           "max_pdf_pages",
           "max_csv_bytes",
-          "max_csv_rows"
+          "max_csv_rows",
+          "max_parquet_bytes",
+          "max_parquet_rows"
         ],
         "title": "Limits",
         "type": "object"

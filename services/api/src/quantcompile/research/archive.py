@@ -51,6 +51,9 @@ def digest(data: bytes) -> str:
 
 
 def can_include(declaration: DatasetImport, csv_sha256: str) -> bool:
+    # The v1 package carries only normalized CSV, not a potentially multi-million-row source.
+    if declaration.source_format == "parquet":
+        return False
     license_name = declaration.license.strip().casefold()
     if license_name in {"public domain", "cc0", "cc0-1.0"}:
         return True

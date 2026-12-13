@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import sys
 import threading
@@ -14,7 +15,8 @@ from quantcompile.backtesting.models import RESULTS
 from quantcompile.backtesting.plans import RunManifest, RunReview
 from quantcompile.datasets.models import Bar, Columns
 from quantcompile.datasets.normalize import normalize
-from quantcompile.datasets.reader import read_bars
+from quantcompile.datasets.parquet import normalize_parquet
+from quantcompile.datasets.reader import Timeline, read_bars
 from quantcompile.errors import AppError
 from quantcompile.jobs.manager import JobContext
 from quantcompile.papers.limits import limit_current_process
@@ -64,6 +66,16 @@ def _inputs(raw: bytes) -> tuple[RunManifest, RunReview, dict[str, Any], dict[st
 def _bars(review: RunReview, included: bytes | None, original: bytes | None) -> list[Bar]:
     plan = review.plan
     declaration = plan.dataset
+    normalized = Path("normalized.parquet")
+    if declaration.source_format == "parquet":
+        source = Path("original.parquet")
+        with source.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != plan.csv_sha256:
+                raise ValueError
+        quality = normalize_parquet(source, declaration, normalized)
+        if digest(quality.model_dump_json().encode()) != plan.report_sha256:
+            raise ValueError
+        return read_bars(normalized, plan.parquet_sha256, plan.start, plan.end)
     if original is not None:
         if digest(original) != plan.csv_sha256:
             raise ValueError
@@ -79,12 +91,11 @@ def _bars(review: RunReview, included: bytes | None, original: bytes | None) -> 
         )
     else:
         raise ValueError
-    normalized = Path("normalized.parquet")
     with io.StringIO(csv.decode("utf-8-sig"), newline="") as stream:
         quality = normalize(stream, declaration, normalized)
     if original is not None and digest(quality.model_dump_json().encode()) != plan.report_sha256:
         raise ValueError
-    series = read_bars(normalized.read_bytes(), plan.parquet_sha256)
+    series = read_bars(normalized, plan.parquet_sha256)
     if included is not None and normalized_csv(series) != included:
         raise ValueError
     bars = [bar for bar in series if plan.start <= bar.timestamp <= plan.end]
@@ -104,17 +115,29 @@ def _replay(
         return CUSTOM
     supplied = Path("original.csv")
     original = supplied.read_bytes() if supplied.is_file() else None
-    if original is None and "dataset.csv" not in members:
+    parquet = Path("original.parquet").is_file()
+    if parquet != (plan.dataset.source_format == "parquet"):
+        return MISSING_DATA
+    if not parquet and original is None and "dataset.csv" not in members:
         return MISSING_DATA
     bars = _bars(review, members.get("dataset.csv"), original)
-    if len(bars) != manifest.bars:
+    if (
+        not bars
+        or len(bars) != manifest.bars
+        or bars[0].timestamp != plan.start
+        or bars[-1].timestamp != plan.end
+    ):
         return MISMATCH
     stop = threading.Event()
     # Only the installed, reviewed function is callable. In particular there is no Docker
     # fallback or execution path for a supplied strategy here.
     source = signals.SMA_SOURCE
     if study := review.protocol:
-        if derive(plan, bars, study.experiment, prior_exposure=study.prior_exposure) != study:
+        split = next(
+            (i for i, bar in enumerate(bars) if bar.timestamp == study.experiment.holdout_start), -1
+        )
+        timeline = Timeline(len(bars), split, bars[split - 1].timestamp if split > 0 else None)
+        if derive(plan, timeline, study.experiment, prior_exposure=study.prior_exposure) != study:
             return MISMATCH
         context = JobContext(
             manifest.run_id, "replay", plan.project_id, {}, 1, stop, lambda *_: None

@@ -114,6 +114,12 @@ export function SettingsPage() {
               <Row label="Most PDF pages">{settings.data.limits.max_pdf_pages}</Row>
               <Row label="Largest CSV">{formatBytes(settings.data.limits.max_csv_bytes)}</Row>
               <Row label="Most CSV bars">{settings.data.limits.max_csv_rows.toLocaleString()}</Row>
+              <Row label="Largest Parquet">
+                {formatBytes(settings.data.limits.max_parquet_bytes)}
+              </Row>
+              <Row label="Most Parquet bars">
+                {settings.data.limits.max_parquet_rows.toLocaleString()}
+              </Row>
             </dl>
           </Section>
         </div>

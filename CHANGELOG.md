@@ -4,7 +4,8 @@
 
 - Import a text PDF, check page evidence, resolve assumptions and approve versioned
   strategy specifications, implementations and runs.
-- Import mapped OHLCV CSVs, keep immutable Parquet data and inspect quality and provenance.
+- Import mapped OHLCV CSVs or ordered Parquet histories, keep immutable normalized data
+  and inspect quality and provenance. Select verified UTC windows without loading every bar.
 - Run the built-in example offline, or use a local Linux Docker engine for edited
   signal code. A separate engine calculates long-only spot performance and benchmarks.
 - Freeze chronological tests, compare every recorded attempt, inspect leakage and

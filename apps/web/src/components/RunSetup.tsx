@@ -64,6 +64,62 @@ function utc(value: string) {
   return value ? new Date(`${value}Z`).toISOString() : null;
 }
 
+function WindowInputs({
+  previous,
+  last,
+}: {
+  previous: RunPlan | undefined;
+  last: string | undefined;
+}) {
+  const [dates, setDates] = useState({
+    start: previous?.start.slice(0, 19) ?? "",
+    end: previous?.end.slice(0, 19) ?? "",
+  });
+  return (
+    <>
+      {last && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span>Quick window (UTC)</span>
+          {[1, 7, 30].map((days) => (
+            <Button
+              key={days}
+              onClick={() =>
+                setDates({
+                  start: new Date(Date.parse(last) - (days * 1440 - 1) * 60000)
+                    .toISOString()
+                    .slice(0, 19),
+                  end: last.slice(0, 19),
+                })
+              }
+            >
+              Last {days === 1 ? "day" : `${days} days`}
+            </Button>
+          ))}
+          <Button variant="ghost" onClick={() => setDates({ start: "", end: "" })}>
+            Clear
+          </Button>
+        </div>
+      )}
+      <div className="grid gap-4 md:grid-cols-2">
+        {(["start", "end"] as const).map((key) => (
+          <Field key={key} label={key === "start" ? "Start (UTC)" : "End (UTC)"}>
+            {(id) => (
+              <TextInput
+                id={id}
+                type="datetime-local"
+                step="1"
+                name={key}
+                value={dates[key]}
+                onChange={(event) => setDates({ ...dates, [key]: event.target.value })}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function RunSetup({
   project,
   strategy,
@@ -184,25 +240,22 @@ export function RunSetup({
         {report && (
           <p className="text-xs text-zinc-600 dark:text-zinc-400">
             {report.rows.toLocaleString()} bars from {report.first_timestamp} to{" "}
-            {report.last_timestamp} / {report.missing_bars} missing. Leave dates empty for all bars,
-            or enter exact bar opens including warm-up.
+            {report.last_timestamp} / {report.missing_bars} missing.{" "}
+            {report.rows > 100000
+              ? "Choose at most 100,000 bars."
+              : "Leave dates empty for all bars."}{" "}
+            Use exact bar opens including warm-up.
           </p>
         )}
-        <div key={target} className="grid gap-4 md:grid-cols-2">
-          {(["start", "end"] as const).map((key) => (
-            <Field key={key} label={key === "start" ? "Start (UTC)" : "End (UTC)"}>
-              {(id) => (
-                <TextInput
-                  id={id}
-                  type="datetime-local"
-                  step="1"
-                  name={key}
-                  defaultValue={target === previous?.dataset_id ? previous[key].slice(0, 19) : ""}
-                />
-              )}
-            </Field>
-          ))}
-        </div>
+        <WindowInputs
+          key={target}
+          previous={target === previous?.dataset_id ? previous : undefined}
+          last={
+            detail.data?.version?.declaration.timeframe === "1m" && report && report.rows >= 43200
+              ? report.last_timestamp
+              : undefined
+          }
+        />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {(
             [

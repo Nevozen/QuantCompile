@@ -70,7 +70,7 @@ The development agent must follow this process for each substantial component, i
 - [x] Connect Claude through the officially supported Agent SDK/API authentication path, or use the [external-agent MCP workflow](docs/external-agents.md) (external route only).
 - [x] Analyze a paper and create a structured, editable strategy specification.
 - [x] Generate and review a versioned Python strategy implementation.
-- [x] Import local CSV OHLCV datasets; normalize and store as Parquet.
+- [x] Import local CSV and Parquet OHLCV datasets; normalize and store as Parquet.
 - [x] Backtest single-asset, long-only, bar-based spot strategies with configurable costs.
 - [x] Display equity, drawdown, trades, benchmark, and performance metrics.
 - [x] Run chronological out-of-sample validation, cost sensitivity, and basic leakage checks.
@@ -219,7 +219,7 @@ The engine validates aligned indices, boolean signal types, absence of invalid v
 
 ### 4.5 Dataset management
 
-MVP supports CSV import with required columns `timestamp, open, high, low, close, volume`.
+Map CSV or Parquet inputs to `timestamp, open, high, low, close, volume`.
 
 - Ask user to map columns and declare symbol, venue, timeframe, timezone and timestamp convention (bar open or close).
 - Normalize timestamps to UTC, sort, and detect duplicate or missing timestamps, invalid numeric values, negative volume and invalid OHLC bounds.
@@ -399,7 +399,7 @@ flowchart TB
     SIG --> ENG[Trusted deterministic backtest engine]
     ENG --> VAL[Validation and metrics]
     VAL --> FS
-    API --> DQ[DuckDB / data queries]
+    API --> DQ[PyArrow / projected reads]
     DQ --> FS
 ```
 
@@ -413,7 +413,7 @@ flowchart TB
 | Backend | Python, FastAPI, Pydantic, Uvicorn |
 | Agent bridge | Node.js, TypeScript, provider SDK/protocol adapters |
 | Metadata | SQLite, SQLAlchemy, Alembic migrations |
-| Market data | Parquet, DuckDB, Pandas/NumPy; Polars only when justified |
+| Market data | PyArrow, immutable Parquet and verified column and row-group reads |
 | Quant engine | Evaluate VectorBT adapter and selected upstream deterministic modules before selecting a validated narrow simulator; choose by semantics, license and test evidence |
 | PDF extraction | Evaluate permissive pypdf/pdfplumber first; PyMuPDF only if license obligations are compatible |
 | Charts | Plotly.js or lightweight charting library selected after a benchmark/license review |
@@ -635,6 +635,7 @@ Implement one milestone at a time. Do not start later-phase features before the 
 ### Phase 2 — Deterministic quantitative engine
 
 - [x] Implement CSV mapping, validation, provenance and immutable Parquet datasets ([ADR-0012](docs/adr/0012-normalized-parquet.md)).
+- [x] Import ordered Parquet market histories and select verified windows ([ADR-0021](docs/adr/0021-parquet-import.md)).
 - [x] Implement strategy contract, isolated signal worker, approved code versions and fixture strategies ([ADR-0013](docs/adr/0013-strategy-versions.md)).
 - [x] Integrate engine adapter, execution assumptions, metrics, benchmark and run manifests ([ADR-0014](docs/adr/0014-reviewed-backtests.md)).
 - [x] Build backtest configuration and results views, progress and cancellation.
@@ -754,7 +755,7 @@ Suggested order for issues and pull requests. Each PR should be small enough for
 | QC-004 | P0 | Project CRUD and frontend workspace shell | 003 |
 | QC-005 | P0 | PDF upload, extraction and page evidence | 003, 004 |
 | QC-006 | P0 | Manual strategy specification and approval/versioning | 005 |
-| QC-007 | P0 | CSV dataset import, quality checks and Parquet storage | 003 |
+| QC-007 | P0 | CSV and Parquet dataset import, quality checks and Parquet storage | 003 |
 | QC-008 | P0 | Isolated strategy worker and fixture implementation | 002, 006, 007 |
 | QC-009 | P0 | Trusted execution engine, metrics and golden tests | 008 |
 | QC-010 | P0 | Persistent run jobs and results dashboard | 009 |
@@ -795,7 +796,7 @@ P0 = MVP critical. Split spikes into separate PRs as needed. Avoid broad unrelat
 | Generated code can compromise local machine | Restricted worker, minimal capabilities, no secrets/network, separate trusted engine; review threat model. |
 | Docker prerequisite complicates local setup | Show readiness and setup instructions in the web UI; never run arbitrary code unsandboxed. |
 | VectorBT or dependency licensing/compatibility | Phase 0 license and semantic audit; select supported alternative if needed. |
-| Historical data licensing and bias | Local CSV first, provenance, permission-aware exports and data quality diagnostics. |
+| Historical data licensing and bias | Local files, provenance, permission-aware exports and data quality diagnostics. |
 | Agent bridge lifecycle | Supervise separate processes with versioned contracts and test clean shutdown. |
 | Scope creep into live trading or autonomous optimization | Keep v0.1.0 narrowly focused on reproducible research; separate ADR for scope expansion. |
 | Product name, repository license, commercial model | QuantCompile is the selected product name; trademark/domain availability is unverified. Choose a compatible license/business model before public distribution. |

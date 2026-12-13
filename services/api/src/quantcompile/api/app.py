@@ -29,13 +29,17 @@ from quantcompile.api.routes import (
     strategies,
     system,
 )
-from quantcompile.api.security import AccessPolicy, LocalAccessMiddleware, error_body
+from quantcompile.api.security import (
+    REQUEST_OVERHEAD_BYTES,
+    AccessPolicy,
+    LocalAccessMiddleware,
+    error_body,
+)
 from quantcompile.errors import AppError
 from quantcompile.workspace import Workspace
 
 API_V1: Final = "/api/v1"
 TITLE: Final = "QuantCompile local API"
-REQUEST_OVERHEAD_BYTES: Final = 1024 * 1024
 _HTTP_CODES: Final = {404: "not_found", 405: "method_not_allowed", 413: "too_large"}
 _ERROR_RESPONSES: Final[dict[int | str, dict[str, Any]]] = {
     status: {"model": schemas.ErrorResponse} for status in (400, 401, 403, 404, 409, 422)

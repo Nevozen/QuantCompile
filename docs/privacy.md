@@ -12,7 +12,7 @@ independent security assessment or a guarantee about a compromised computer.
 | Local workspace | SQLite metadata, extracted evidence, approvals, job and agent history, source PDFs, raw and normalized data, strategy text and results. Files are **not encrypted** by the application. Protect the directory and backups with OS permissions and disk encryption. |
 | Browser | The per-launch value is removed from the URL and kept in tab session storage. The approval dialog remembers the last reviewer name in origin-local storage. Close the tab and clear site data on shared profiles. Downloads are separate files. |
 | External client | Only explicitly paired resources are available through QuantCompile tools. The client's own permissions and retention policy are separate. It can transmit material to a provider. Confirm rights before pairing. |
-| Research ZIP | Approved source, cited excerpts, declarations, assumptions, derived prices, fills and results. Reviewer fields are withheld. Original PDF/CSV, agent logs and credentials are not package members. Normalized bars require opt-in and rights confirmation. |
+| Research ZIP | Approved source, cited excerpts, declarations, assumptions, derived prices, fills and results. Reviewer fields are withheld. Original PDFs, market data files, agent logs and credentials are not package members. Normalized CSV bars require opt-in and rights confirmation; Parquet inputs stay separate. |
 
 Archiving is not deletion. Deleting a project does not erase backups, files exported
 elsewhere, browser state or copies retained by an agent. Unreferenced artifacts are

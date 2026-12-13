@@ -19,6 +19,8 @@ confirmation are required. The supported declarations are `public domain`, `CC0`
 `CC0-1.0`, or `MIT` for the exact bundled fixture. This checks a declaration, not the
 legal validity of your rights. The optional file includes the entire normalized series
 (UTC bar opens, OHLCV), not just the trading window. No unrelated original columns.
+This opt-in applies only to CSV sources. Parquet histories are always external to the
+ZIP, including when the source license permits redistribution.
 
 ## Verify
 
@@ -29,11 +31,15 @@ Replace `research.zip` with the path from the download. Run from the repository 
 uv run quantcompile verify research.zip
 uv run quantcompile verify research.zip --replay
 uv run quantcompile verify research.zip --replay --csv fixtures/datasets/synthetic/syn-usd-1d.csv
+uv run quantcompile verify research.zip --replay --parquet original.parquet
 ```
 
 The first command checks the index, members, hashes and input bindings without replay.
 The second recomputes the built-in strategy when normalized data is included. Use the
-third with the original CSV if the data is omitted. Files with different line endings
+third with the original CSV if the data is omitted, or the fourth for a Parquet source.
+The v1 key `csv_sha256` holds the original file hash for either format. A Parquet replay
+checks that hash, re-normalizes in the bounded verifier and checks the coverage and
+normalized hashes before decoding just the reviewed window. Files with different line endings
 can have different hashes. Check `dataset-manifest.json` for the exact source, mapping
 and hashes. The tool does not download replacements. Optionally add `--sha256 HEX`
 with the ZIP digest obtained **separately** from the exporter. An unsigned checksum

@@ -22,8 +22,8 @@ What works today, locally and without any AI provider:
   the original PDF; scanned papers are flagged because OCR is not supported.
 - Manual paper analysis and versioned strategy specifications, validated against their schemas
   and against the paper's text, with immutable revisions and approval bound to a content hash.
-- Local CSV dataset imports: map OHLCV headers, inspect normalized bars, coverage, gaps and
-  provenance, and preserve both raw CSV and immutable Parquet versions.
+- Local CSV and Parquet imports: map OHLCV columns, inspect coverage, gaps and provenance,
+  and keep both the original and an immutable, normalized Parquet version.
 - Review Python signal code and its diff against an approved specification. The unchanged
   SMA example works offline; other code requires local Linux containers.
 - [Trusted spot engine](docs/methodology/spot-v1.md) with next-open fills, fees, slippage,
@@ -131,12 +131,25 @@ In a project, open **Datasets → Import CSV**. Choose
 Keep `1d`, `UTC`, bar open and the default headers. The preview should show 731 bars from
 2020-01-01 through 2021-12-31, with no gaps. New example projects already include these bars.
 
-For your own data, use a comma-separated UTF-8 file up to 10 MiB and 100,000 bars. Map six
+For CSV, use a comma-separated UTF-8 file up to 10 MiB and 100,000 bars. Map six
 distinct headers and declare the IANA time zone. Use ISO 8601 dates or timestamps and plain
 decimals (up to 20 whole and 18 fractional digits). A bar close means the **exclusive** end,
 not the last millisecond of the bar. Fixed intervals run continuously, so market closures also
 appear as gaps. Duplicates and invalid bars reject the entire import. Each successful import
 adds a version; identical files share storage. See [ADR-0012](docs/adr/0012-normalized-parquet.md).
+
+For longer histories choose **Datasets → Import Parquet** (128 MiB, up to 3,000,000 bars).
+Map `time` or your actual timestamp column and the five numeric OHLCV columns. Use
+ascending UTC timestamps; a timestamp with no zone is interpreted as UTC. Other columns
+such as `trades` are ignored, not substituted for volume. For a `SYMBOL_market_1m_...`
+filename check the proposed symbol and interval, then supply the actual venue, source
+and license. Use the reported dates, not the filename, to select existing bar opens.
+No gaps are filled. See [Parquet input and precision](docs/adr/0021-parquet-import.md).
+
+Backtests and holdouts use up to 100,000 observed bars per reviewed window, including
+warm-up. Use the UTC shortcuts for long minute datasets or enter exact dates. To test a
+different market with the sample SMA, review an **adaptation** with the matching asset
+class, symbol, venue and timeframe; importing data does not modify an approved strategy.
 
 ## Reviewing a strategy
 
@@ -189,7 +202,8 @@ uv run quantcompile verify research.zip --replay
 ```
 
 Use the actual ZIP path. If bars were omitted, add `--csv fixtures/datasets/synthetic/syn-usd-1d.csv`
-for the bundled example. For custom code, omit `--replay`: verification never executes code
+for the bundled example. For a Parquet source, use `--parquet PATH` with the original
+file instead. For custom code, omit `--replay`: verification never executes code
 from the archive. [Details and limits](docs/research-packages.md).
 
 ## Reviewing a proposal
