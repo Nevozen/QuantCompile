@@ -74,3 +74,9 @@ with a separate `UV_PROJECT_ENVIRONMENT` replayed it using isolated Python (`-I 
 quantcompile.cli verify ... --replay`). No original workspace, Docker or model was
 needed. The full result, development, holdout, both cost alternatives and numerical
 extracts matched. This verifies the fixture path, not arbitrary research code.
+
+The same Windows ZIP also replayed in a non-root Linux container with the locked Linux
+wheels, networking disabled and the verifier's process limit unchanged. The normalized
+bars and the original CSV paths both reproduced all 731 bars. The reader uses an Arrow
+buffer: PyArrow's Python file adapter attempted to create an I/O thread on Linux even
+with column decoding threads disabled.
