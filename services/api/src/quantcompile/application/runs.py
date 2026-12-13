@@ -35,6 +35,9 @@ from quantcompile.jobs.manager import Handler, JobContext, JobFailedError
 from quantcompile.persistence.models import Approval, Job, SpecificationRevision, StrategyVersion
 from quantcompile.persistence.types import utc_now
 from quantcompile.strategies import docker, signals
+from quantcompile.validation import protocol
+from quantcompile.validation.evaluate import execute as validate_experiment
+from quantcompile.validation.models import Scenario, ValidationReport
 from quantcompile.workspace import Workspace
 from quantcompile_contracts.specification import canonical_json
 
@@ -85,8 +88,26 @@ def prepare(
     )
 
 
-def preview(plan: RunPlan) -> RunPreview:
-    review = RunReview(approval_id=uuid4(), expires_at=utc_now() + REVIEW_TTL, plan=plan)
+def preview(
+    session: Session,
+    workspace: Workspace,
+    project_id: str,
+    request: RunRequest,
+    *,
+    submission: RunApproval | None = None,
+) -> RunPreview:
+    plan = prepare(session, workspace, project_id, request)
+    study = (
+        protocol.freeze(session, plan, read_window(workspace, plan), request.experiment)
+        if request.experiment
+        else None
+    )
+    review = RunReview(
+        approval_id=submission.approval_id if submission else uuid4(),
+        expires_at=submission.expires_at if submission else utc_now() + REVIEW_TTL,
+        plan=plan,
+        protocol=study,
+    )
     return RunPreview(review=review, content_sha256=review.digest())
 
 
@@ -97,13 +118,24 @@ def enqueue(workspace: Workspace, project_id: str, body: RunApproval) -> Job:
     if not now < body.expires_at <= now + REVIEW_TTL:
         raise ConflictError("expired_review", "Review the inputs again. The preview has expired.")
     with workspace.sessions.begin() as session:
-        plan = prepare(session, workspace, project_id, body.request)
-        review = RunReview(approval_id=body.approval_id, expires_at=body.expires_at, plan=plan)
+        # Reserve exposure and commit the exact decision in a single SQLite write transaction.
+        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        if session.get(Approval, str(body.approval_id)) is not None:
+            raise ConflictError("used_review", "This run was already submitted.")
+        review = preview(
+            session,
+            workspace,
+            project_id,
+            body.request,
+            submission=body,
+        ).review
         if body.content_sha256 != review.digest():
             raise ConflictError("stale_approval", "Run inputs changed. Review the inputs again.")
         job = workspace.jobs.enqueue(
             session, job_type=BACKTEST, project_id=project_id, input=review.model_dump(mode="json")
         )
+        if body.decision == "rejected":
+            job.state, job.milestone, job.finished_at = "cancelled", "rejected", now
         session.add(
             Approval(
                 id=str(review.approval_id),
@@ -111,7 +143,7 @@ def enqueue(workspace: Workspace, project_id: str, body: RunApproval) -> Job:
                 artifact_type=BACKTEST,
                 artifact_id=job.id,
                 actor=body.approved_by.strip(),
-                decision="approved",
+                decision=body.decision,
                 content_sha256=body.content_sha256,
                 created_at=now,
             )
@@ -167,20 +199,34 @@ def _execute(workspace: Workspace, context: JobContext) -> RunManifest:
     bars = read_window(workspace, plan)
     context.milestone("Checking signal contract on synthetic bars")
     signals.preflight(code.source, spec.content, context.cancel_event)
-    context.milestone(f"Generating signals for {len(bars)} bars")
-    flags = signals.generate(code.source, bars, spec.content, context.cancel_event)
-    context.milestone("Computing strategy and buy-and-hold portfolios")
-    result = evaluate(bars, flags, plan.execution, context.check_cancelled)
-    context.check_cancelled()
-    context.milestone("Writing immutable results")
-    artifact = workspace.artifacts.put_bytes(RESULTS.dump_json(result))
+    evidence = None
+    if review.protocol:
+        digest, evidence = validate_experiment(
+            context,
+            workspace.artifacts,
+            plan,
+            review.protocol,
+            approval.content_sha256,
+            bars,
+            code.source,
+            spec.content,
+        )
+    else:
+        context.milestone(f"Generating signals for {len(bars)} bars")
+        flags = signals.generate(code.source, bars, spec.content, context.cancel_event)
+        context.milestone("Computing strategy and buy-and-hold portfolios")
+        result = evaluate(bars, flags, plan.execution, context.check_cancelled)
+        context.check_cancelled()
+        context.milestone("Writing immutable results")
+        digest = workspace.artifacts.put_bytes(RESULTS.dump_json(result)).sha256
     return RunManifest(
         run_id=context.job_id,
         approved_by=approval.actor,
         approved_at=approval.created_at,
         approval_sha256=approval.content_sha256,
         inputs_sha256=hashlib.sha256(canonical_json(plan.model_dump(mode="json"))).hexdigest(),
-        results_sha256=artifact.sha256,
+        results_sha256=digest,
+        validation=evidence,
         bars=len(bars),
         versions={
             "quantcompile": __version__,
@@ -230,6 +276,7 @@ def results(workspace: Workspace, job: Job) -> bytes:
     data = workspace.artifacts.read_bytes(manifest.results_sha256)
     if (
         manifest.run_id != job.id
+        or RunReview.model_validate(job.input).digest() != manifest.approval_sha256
         or hashlib.sha256(canonical_json(job.input["plan"])).hexdigest() != manifest.inputs_sha256
         or hashlib.sha256(data).hexdigest() != manifest.results_sha256
     ):
@@ -237,8 +284,48 @@ def results(workspace: Workspace, job: Job) -> bytes:
     return data
 
 
+def validation(workspace: Workspace, job: Job) -> ValidationReport:
+    if job.state != "succeeded" or job.result is None:
+        raise ConflictError("run_not_complete", "No completed results are available.")
+    manifest = RunManifest.model_validate(job.result)
+    review = RunReview.model_validate(job.input)
+    evidence = manifest.validation
+    if not evidence or not review.protocol:
+        raise ConflictError("validation_not_run", "This attempt has no validation protocol.")
+    invalid = ConflictError("validation_changed", "Stored validation evidence is invalid.")
+    if not workspace.artifacts.verify(evidence.report_sha256):
+        raise invalid
+    report = ValidationReport.model_validate_json(
+        workspace.artifacts.read_bytes(evidence.report_sha256)
+    )
+    if (
+        manifest.run_id != job.id
+        or report.approval_sha256 != review.digest()
+        or report.approval_sha256 != manifest.approval_sha256
+        or report.full_results_sha256 != manifest.results_sha256
+        or evidence.portfolios != {row.scenario: row.results_sha256 for row in report.outcomes}
+    ):
+        raise invalid
+    return report
+
+
+def scenario_results(workspace: Workspace, job: Job, scenario: Scenario) -> bytes:
+    report = validation(workspace, job)
+    for row in report.outcomes:
+        if row.scenario == scenario and workspace.artifacts.verify(row.results_sha256):
+            return workspace.artifacts.read_bytes(row.results_sha256)
+    raise ConflictError("scenario_changed", "The scenario failed its integrity check.")
+
+
 def referenced_artifacts(session: Session) -> set[str]:
     manifests = session.scalars(
         select(Job.result).where(Job.type == BACKTEST, Job.state == "succeeded")
     )
-    return {manifest["results_sha256"] for manifest in manifests if manifest}
+    keep = set()
+    for manifest in manifests:
+        if manifest:
+            keep.add(manifest["results_sha256"])
+            if validation := manifest.get("validation"):
+                keep.add(validation["report_sha256"])
+                keep.update(validation["portfolios"].values())
+    return keep

@@ -6,6 +6,7 @@ import {
   FileText,
   FlaskConical,
   FolderOpen,
+  GitCompareArrows,
   LayoutDashboard,
   ListChecks,
   Settings,
@@ -29,6 +30,7 @@ export const projectSections: { path: string; label: string; icon: NavItem["icon
   { path: "strategies", label: "Strategies", icon: CodeXml },
   { path: "datasets", label: "Datasets", icon: Database },
   { path: "backtests", label: "Backtests", icon: ChartNoAxesCombined },
+  { path: "experiments", label: "Experiments", icon: GitCompareArrows },
   { path: "agents", label: "Agent review", icon: Bot },
 ];
 

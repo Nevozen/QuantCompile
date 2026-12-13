@@ -529,6 +529,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/runs/{run_id}/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Validation */
+        get: operations["read_validation_api_v1_projects__project_id__runs__run_id__validation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/runs/{run_id}/validation/{scenario}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Scenario */
+        get: operations["read_scenario_api_v1_projects__project_id__runs__run_id__validation__scenario__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/specifications": {
         parameters: {
             query?: never;
@@ -959,6 +993,7 @@ export interface components {
             job: components["schemas"]["Job"];
             manifest: components["schemas"]["RunManifest"] | null;
             plan: components["schemas"]["RunPlan"];
+            protocol: components["schemas"]["Protocol"] | null;
         };
         /** Backtests */
         Backtests: {
@@ -992,6 +1027,18 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** Check */
+        Check: {
+            /** Evidence */
+            evidence: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "failed" | "inconclusive" | "not_applicable" | "not_run";
+        };
         /** CodexCheck */
         CodexCheck: {
             /**
@@ -1019,6 +1066,35 @@ export interface components {
             timestamp: string;
             /** Volume */
             volume: string;
+        };
+        /** Comparison */
+        Comparison: {
+            /** Comparable */
+            comparable: boolean;
+            /** Computed */
+            computed?: string | null;
+            /** Difference */
+            difference?: string | null;
+            /** Metric */
+            metric?: string | null;
+            /** Reason */
+            reason: string;
+            /** Reported */
+            reported?: string | null;
+            /** Unit */
+            unit?: ("percent" | "ratio") | null;
+        };
+        /** Costs */
+        Costs: {
+            /** Fee Bps */
+            fee_bps: string;
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "holdout" | "frictionless" | "stress";
+            /** Slippage Bps */
+            slippage_bps: string;
         };
         /** DatasetDetail */
         DatasetDetail: {
@@ -1165,6 +1241,28 @@ export interface components {
             /** Warmup Bars */
             warmup_bars: number;
         };
+        /** Experiment */
+        "Experiment-Input": {
+            claim?: components["schemas"]["PaperClaim-Input"] | null;
+            /**
+             * Holdout Start
+             * Format: date-time
+             */
+            holdout_start: string;
+            /** Hypothesis */
+            hypothesis: string;
+        };
+        /** Experiment */
+        "Experiment-Output": {
+            claim?: components["schemas"]["PaperClaim-Output"] | null;
+            /**
+             * Holdout Start
+             * Format: date-time
+             */
+            holdout_start: string;
+            /** Hypothesis */
+            hypothesis: string;
+        };
         /** Fill */
         Fill: {
             /** Bar */
@@ -1300,6 +1398,46 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** Outcome */
+        Outcome: {
+            /** Bars */
+            bars: number;
+            /** Benchmark */
+            benchmark: {
+                [key: string]: components["schemas"]["Metric"];
+            };
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Excess Total Return */
+            excess_total_return: string;
+            /** Fee Bps */
+            fee_bps: string;
+            /** Results Sha256 */
+            results_sha256: string;
+            /**
+             * Scenario
+             * @enum {string}
+             */
+            scenario: "development" | "holdout" | "frictionless" | "stress";
+            /** Slippage Bps */
+            slippage_bps: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Strategy */
+            strategy: {
+                [key: string]: components["schemas"]["Metric"];
+            };
+            /** Warnings */
+            warnings: {
+                [key: string]: number;
+            };
+        };
         /** Page */
         Page: {
             /** Label */
@@ -1375,6 +1513,94 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * PaperClaim
+         * @description A researcher transcription, not a machine interpretation of a table.
+         */
+        "PaperClaim-Input": {
+            /**
+             * Costs
+             * @enum {string}
+             */
+            costs: "same" | "different" | "unknown";
+            /**
+             * Data
+             * @enum {string}
+             */
+            data: "same" | "different" | "unknown";
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Market
+             * @enum {string}
+             */
+            market: "same" | "different" | "unknown";
+            /**
+             * Methodology
+             * @enum {string}
+             */
+            methodology: "same" | "different" | "unknown";
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "total_return" | "max_drawdown" | "sharpe";
+            /** Notes */
+            notes: string;
+            /** Page */
+            page: number;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "same" | "different" | "unknown";
+            /** Value */
+            value: number | string;
+        };
+        /**
+         * PaperClaim
+         * @description A researcher transcription, not a machine interpretation of a table.
+         */
+        "PaperClaim-Output": {
+            /**
+             * Costs
+             * @enum {string}
+             */
+            costs: "same" | "different" | "unknown";
+            /**
+             * Data
+             * @enum {string}
+             */
+            data: "same" | "different" | "unknown";
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Market
+             * @enum {string}
+             */
+            market: "same" | "different" | "unknown";
+            /**
+             * Methodology
+             * @enum {string}
+             */
+            methodology: "same" | "different" | "unknown";
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "total_return" | "max_drawdown" | "sharpe";
+            /** Notes */
+            notes: string;
+            /** Page */
+            page: number;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "same" | "different" | "unknown";
+            /** Value */
+            value: string;
         };
         /** PaperExtraction */
         PaperExtraction: {
@@ -1508,6 +1734,37 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** Protocol */
+        Protocol: {
+            /**
+             * Boundary
+             * @default reset_cash_no_pending_orders
+             * @constant
+             */
+            boundary: "reset_cash_no_pending_orders";
+            /** Development Bars */
+            development_bars: number;
+            /**
+             * Development End
+             * Format: date-time
+             */
+            development_end: string;
+            experiment: components["schemas"]["Experiment-Output"];
+            /** Grid */
+            grid: components["schemas"]["Costs"][];
+            /** Holdout Bars */
+            holdout_bars: number;
+            /** Prefixes */
+            prefixes: number[];
+            /** Prior Exposure */
+            prior_exposure: boolean;
+            /**
+             * Version
+             * @default chronological-v1
+             * @constant
+             */
+            version: "chronological-v1";
+        };
         /** Results */
         Results: {
             benchmark: components["schemas"]["Portfolio"];
@@ -1540,6 +1797,12 @@ export interface components {
             /** Content Sha256 */
             content_sha256: string;
             /**
+             * Decision
+             * @default approved
+             * @enum {string}
+             */
+            decision: "approved" | "rejected";
+            /**
              * Expires At
              * Format: date-time
              */
@@ -1565,6 +1828,7 @@ export interface components {
             results_sha256: string;
             /** Run Id */
             run_id: string;
+            validation?: components["schemas"]["ValidationArtifacts"] | null;
             /** Versions */
             versions: {
                 [key: string]: string;
@@ -1665,6 +1929,7 @@ export interface components {
             dataset_id: string;
             /** End */
             end?: string | null;
+            experiment?: components["schemas"]["Experiment-Input"] | null;
             /** Fee Bps */
             fee_bps?: number | string | null;
             /** Initial Cash */
@@ -1702,6 +1967,7 @@ export interface components {
              */
             expires_at: string;
             plan: components["schemas"]["RunPlan"];
+            protocol?: components["schemas"]["Protocol"] | null;
         };
         /** Scope */
         Scope: {
@@ -1981,6 +2247,41 @@ export interface components {
             exit_bar: number;
             /** Pnl */
             pnl: string;
+        };
+        /** ValidationArtifacts */
+        ValidationArtifacts: {
+            /** Portfolios */
+            portfolios: {
+                [key: string]: string;
+            };
+            /** Report Sha256 */
+            report_sha256: string;
+        };
+        /** ValidationReport */
+        ValidationReport: {
+            /** Approval Sha256 */
+            approval_sha256: string;
+            /** Caveats */
+            caveats: string[];
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+            comparison: components["schemas"]["Comparison"];
+            /** First Changed Signal */
+            first_changed_signal: number | null;
+            /** Full Results Sha256 */
+            full_results_sha256: string;
+            /** Missing Bars */
+            missing_bars: number;
+            /** Outcomes */
+            outcomes: components["schemas"]["Outcome"][];
+            /** Tested Prefixes */
+            tested_prefixes: number[];
+            /**
+             * Version
+             * @default validation-v1
+             * @constant
+             */
+            version: "validation-v1";
         };
         /** ValidationRequest */
         ValidationRequest: {
@@ -5034,6 +5335,161 @@ export interface operations {
             path: {
                 project_id: string;
                 run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Results"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_validation_api_v1_projects__project_id__runs__run_id__validation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_scenario_api_v1_projects__project_id__runs__run_id__validation__scenario__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                run_id: string;
+                scenario: "development" | "holdout" | "frictionless" | "stress";
             };
             cookie?: never;
         };

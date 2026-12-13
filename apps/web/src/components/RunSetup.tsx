@@ -3,10 +3,17 @@ import { Link } from "react-router";
 
 import { useDataset, useDatasets } from "../api/datasets";
 import { useSpecifications } from "../api/research";
-import { type RunPlan, type RunRequest, usePreviewRun, useQueueRun } from "../api/runs";
+import {
+  type Protocol,
+  type RunPlan,
+  type RunRequest,
+  usePreviewRun,
+  useQueueRun,
+} from "../api/runs";
 import { useStrategies, useStrategyEnvironment } from "../api/strategies";
 import { formatDateTime } from "../lib/format";
 import { ApprovalDialog } from "./ApprovalDialog";
+import { experimentInput, ExperimentSetup, ProtocolSummary } from "./ExperimentSetup";
 import { EmptyState, ErrorState, LoadingState } from "./states";
 import { Button, Field, Section, Select, TextInput } from "./ui";
 
@@ -61,11 +68,15 @@ export function RunSetup({
   project,
   strategy,
   previous,
+  previousProtocol,
+  validate,
   onQueued,
 }: {
   project: string;
   strategy: string;
   previous: RunPlan | undefined;
+  previousProtocol: Protocol | null;
+  validate: boolean;
   onQueued: (id: string) => void;
 }) {
   const specs = useSpecifications(project);
@@ -77,6 +88,7 @@ export function RunSetup({
   const [selected, setSelected] = useState(previous?.strategy_id ?? strategy);
   const [dataset, setDataset] = useState(previous?.dataset_id ?? "");
   const [reviewing, setReviewing] = useState(false);
+  const [reject, setReject] = useState(false);
   const choices = (strategies.data?.items ?? []).flatMap((code) => {
     const linked = specs.data?.items.find(
       (spec) =>
@@ -113,7 +125,9 @@ export function RunSetup({
       slippage_bps: read("slippage_bps") || null,
       risk_free_rate: read("risk_free_rate"),
       missing_bar_policy: read("gaps") === "stop" ? "stop" : "warn",
+      experiment: experimentInput(form),
     };
+    setReject(false);
     preview.mutate(request, { onSuccess: () => setReviewing(true) });
   }
 
@@ -226,6 +240,7 @@ export function RunSetup({
           A basis point is 0.01%. Overrides change accounting only. The signal function always
           receives approved parameters.
         </p>
+        <ExperimentSetup previous={previousProtocol} enabled={validate} />
         {needsDocker && !environment.data?.docker_ready && (
           <p role="status" className="text-sm">
             {environment.data?.message || "Docker readiness required."}{" "}
@@ -250,7 +265,14 @@ export function RunSetup({
       </form>
       {reviewing && preview.data && preview.variables && (
         <ApprovalDialog
-          title="Approve this backtest"
+          title={
+            reject
+              ? "Reject this attempt"
+              : preview.data.review.protocol
+                ? "Approve holdout access"
+                : "Approve this backtest"
+          }
+          reject={reject}
           contentSha256={preview.data.content_sha256}
           error={queue.error}
           pending={queue.isPending}
@@ -263,6 +285,7 @@ export function RunSetup({
             queue.mutate(
               {
                 approved_by,
+                decision: reject ? "rejected" : "approved",
                 content_sha256,
                 request: preview.variables,
                 approval_id: review.approval_id,
@@ -273,10 +296,17 @@ export function RunSetup({
           }}
         >
           <InputSummary plan={preview.data.review.plan} />
+          {preview.data.review.protocol && (
+            <ProtocolSummary protocol={preview.data.review.protocol} />
+          )}
           <p className="text-sm">
-            Approval starts a synthetic preflight, then runs the code on these bars. Bar fills are
-            estimates, not guaranteed liquidity.
+            {reject
+              ? "Save a rejected attempt without running code or reserving the holdout."
+              : "Approval reserves this period and runs the strategy after a synthetic preflight. Fills assume liquidity."}
           </p>
+          <Button disabled={queue.isPending} onClick={() => setReject(!reject)}>
+            {reject ? "Return to approval" : "Record a rejection instead"}
+          </Button>
         </ApprovalDialog>
       )}
     </Section>

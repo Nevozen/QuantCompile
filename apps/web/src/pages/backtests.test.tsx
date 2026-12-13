@@ -29,6 +29,40 @@ const run = {
 };
 const digest = "c".repeat(64);
 
+it("shows failed and rejected trials without treating them as measured holdouts", async () => {
+  const user = userEvent.setup();
+  const trial = {
+    ...run,
+    job: { ...run.job, state: "failed", error_code: "missing_bar", error_message: "Gap at 5" },
+    protocol: {
+      experiment: { hypothesis: "Test the risk budget", holdout_start: "2021-01-01T00:00:00Z" },
+      development_bars: 366,
+      holdout_bars: 365,
+      prior_exposure: true,
+      grid: [],
+      prefixes: [366],
+    },
+  };
+  const rejected = {
+    ...trial,
+    job: { ...run.job, id: "run-2", state: "cancelled", milestone: "rejected" },
+  };
+  const calls = mockApi({
+    [`GET ${path}`]: () => json(project),
+    [`GET ${path}/runs`]: () => json({ items: [trial, rejected], total: 2 }),
+    [`GET ${path}/runs/run-1`]: () => json(trial),
+    [`GET ${path}/runs/run-2`]: () => json(rejected),
+  });
+  renderApp("/projects/p/experiments");
+  await user.click(await screen.findByRole("button", { name: "Set run-1 as A" }));
+  await user.click(screen.getByRole("button", { name: "Set run-2 as B" }));
+  expect(await screen.findByText(/At least one attempt has no completed holdout/)).toBeVisible();
+  expect(screen.getByText("missing_bar: Gap at 5")).toBeVisible();
+  expect(screen.getAllByText(/Exploratory only/)).toHaveLength(2);
+  expect(screen.getByRole("heading", { name: "run-2 / rejected" })).toBeVisible();
+  expect(calls.some((req) => req.url.includes("/validation"))).toBe(false);
+});
+
 it("sends the reviewed request only after approval and cancels without loading results", async () => {
   const user = userEvent.setup();
   let cancelled = false;

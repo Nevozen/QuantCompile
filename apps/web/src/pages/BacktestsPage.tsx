@@ -1,10 +1,12 @@
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 
 import { type Run, useCancelRun, useRun, useRuns } from "../api/runs";
+import { ProtocolSummary } from "../components/ExperimentSetup";
 import { RunResults } from "../components/RunResults";
 import { InputSummary, RunSetup } from "../components/RunSetup";
 import { ErrorState, LoadingState } from "../components/states";
 import { Button, PageHeader, Section } from "../components/ui";
+import { ValidationResults } from "../components/ValidationResults";
 import { formatDateTime } from "../lib/format";
 
 function Attempt({ run, onRetry }: { run: Run; onRetry: () => void }) {
@@ -13,8 +15,18 @@ function Attempt({ run, onRetry }: { run: Run; onRetry: () => void }) {
   const active = job.state === "running" || job.state === "queued";
   return (
     <div className="min-w-0 space-y-4">
-      <Section title={`Backtest ${job.id.slice(0, 8)} / ${job.state}`}>
+      <Section
+        title={`Backtest ${job.id.slice(0, 8)} / ${job.milestone === "rejected" ? "rejected" : job.state}`}
+      >
         <InputSummary plan={plan} />
+        {run.protocol && (
+          <div className="mt-3">
+            <ProtocolSummary protocol={run.protocol} />
+          </div>
+        )}
+        {!manifest?.validation && !active && (
+          <p className="mt-2 text-sm">Validation: not run{run.protocol ? " to completion" : ""}.</p>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           {active ? (
             <>
@@ -35,7 +47,7 @@ function Attempt({ run, onRetry }: { run: Run; onRetry: () => void }) {
             <details className="min-w-0 max-w-full">
               <summary className="cursor-pointer">Run manifest and hashes</summary>
               <pre className="mt-2 max-h-72 overflow-auto text-xs">
-                {JSON.stringify({ plan, manifest }, null, 2)}
+                {JSON.stringify({ plan, protocol: run.protocol, manifest }, null, 2)}
               </pre>
             </details>
           )}
@@ -47,9 +59,13 @@ function Attempt({ run, onRetry }: { run: Run; onRetry: () => void }) {
         )}
         {cancel.error && <ErrorState error={cancel.error} />}
       </Section>
-      {job.state === "succeeded" && manifest && (
-        <RunResults project={plan.project_id} id={job.id} />
-      )}
+      {job.state === "succeeded" &&
+        manifest &&
+        (run.protocol ? (
+          <ValidationResults project={plan.project_id} id={job.id} />
+        ) : (
+          <RunResults project={plan.project_id} id={job.id} />
+        ))}
     </div>
   );
 }
@@ -72,6 +88,12 @@ export function BacktestsPage() {
       <div className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <nav aria-label="Backtest history" className="min-w-0 space-y-2">
           <h2 className="text-sm font-semibold">Attempts ({history.data?.total ?? 0})</h2>
+          <Link
+            className="block text-xs underline"
+            to={`/projects/${encodeURIComponent(projectId)}/experiments`}
+          >
+            Compare experiments
+          </Link>
           {history.isPending ? (
             <LoadingState />
           ) : history.error ? (
@@ -81,7 +103,7 @@ export function BacktestsPage() {
           ) : (
             <>
               <div className="max-h-60 overflow-auto lg:max-h-[70vh]">
-                {history.data.items.map(({ job, plan }) => (
+                {history.data.items.map(({ job, plan, protocol }) => (
                   <button
                     key={job.id}
                     type="button"
@@ -96,7 +118,8 @@ export function BacktestsPage() {
                       {formatDateTime(job.created_at)}
                     </span>
                     <span className="text-xs">
-                      {job.state} / {job.id.slice(0, 8)}
+                      {job.milestone === "rejected" ? "rejected" : job.state} / {job.id.slice(0, 8)}
+                      {protocol ? " / split" : ""}
                     </span>
                   </button>
                 ))}
@@ -127,10 +150,12 @@ export function BacktestsPage() {
             <ErrorState error={run.error} />
           ) : showForm ? (
             <RunSetup
-              key={`${projectId}-${runId}`}
+              key={`${projectId}-${runId}-${params.has("validate")}`}
               project={projectId}
               strategy={params.get("strategy") ?? ""}
               previous={run.data?.plan}
+              previousProtocol={run.data?.protocol ?? null}
+              validate={params.has("validate")}
               onQueued={(id) => setParams({ run: id })}
             />
           ) : (

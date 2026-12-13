@@ -549,12 +549,23 @@
           },
           "plan": {
             "$ref": "#/components/schemas/RunPlan"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Protocol"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "job",
           "plan",
-          "manifest"
+          "manifest",
+          "protocol"
         ],
         "title": "Backtest",
         "type": "object"
@@ -640,6 +651,37 @@
         "title": "Candidate",
         "type": "object"
       },
+      "Check": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "failed",
+              "inconclusive",
+              "not_applicable",
+              "not_run"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "evidence"
+        ],
+        "title": "Check",
+        "type": "object"
+      },
       "CodexCheck": {
         "properties": {
           "status": {
@@ -713,6 +755,113 @@
           "volume"
         ],
         "title": "Columns",
+        "type": "object"
+      },
+      "Comparison": {
+        "additionalProperties": false,
+        "properties": {
+          "comparable": {
+            "title": "Comparable",
+            "type": "boolean"
+          },
+          "computed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reported": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "enum": [
+                  "percent",
+                  "ratio"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "comparable",
+          "reason"
+        ],
+        "title": "Comparison",
+        "type": "object"
+      },
+      "Costs": {
+        "additionalProperties": false,
+        "properties": {
+          "fee_bps": {
+            "title": "Fee Bps",
+            "type": "string"
+          },
+          "name": {
+            "enum": [
+              "holdout",
+              "frictionless",
+              "stress"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "slippage_bps": {
+            "title": "Slippage Bps",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "fee_bps",
+          "slippage_bps"
+        ],
+        "title": "Costs",
         "type": "object"
       },
       "DatasetDetail": {
@@ -1086,6 +1235,70 @@
         "title": "Execution",
         "type": "object"
       },
+      "Experiment-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "claim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaperClaim-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "holdout_start": {
+            "format": "date-time",
+            "title": "Holdout Start",
+            "type": "string"
+          },
+          "hypothesis": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Hypothesis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hypothesis",
+          "holdout_start"
+        ],
+        "title": "Experiment",
+        "type": "object"
+      },
+      "Experiment-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "claim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaperClaim-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "holdout_start": {
+            "format": "date-time",
+            "title": "Holdout Start",
+            "type": "string"
+          },
+          "hypothesis": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Hypothesis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hypothesis",
+          "holdout_start"
+        ],
+        "title": "Experiment",
+        "type": "object"
+      },
       "Fill": {
         "properties": {
           "bar": {
@@ -1447,6 +1660,87 @@
         "title": "Notice",
         "type": "object"
       },
+      "Outcome": {
+        "additionalProperties": false,
+        "properties": {
+          "bars": {
+            "title": "Bars",
+            "type": "integer"
+          },
+          "benchmark": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "title": "Benchmark",
+            "type": "object"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "excess_total_return": {
+            "title": "Excess Total Return",
+            "type": "string"
+          },
+          "fee_bps": {
+            "title": "Fee Bps",
+            "type": "string"
+          },
+          "results_sha256": {
+            "title": "Results Sha256",
+            "type": "string"
+          },
+          "scenario": {
+            "enum": [
+              "development",
+              "holdout",
+              "frictionless",
+              "stress"
+            ],
+            "title": "Scenario",
+            "type": "string"
+          },
+          "slippage_bps": {
+            "title": "Slippage Bps",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "strategy": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "title": "Strategy",
+            "type": "object"
+          },
+          "warnings": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Warnings",
+            "type": "object"
+          }
+        },
+        "required": [
+          "scenario",
+          "start",
+          "end",
+          "bars",
+          "fee_bps",
+          "slippage_bps",
+          "strategy",
+          "benchmark",
+          "excess_total_return",
+          "warnings",
+          "results_sha256"
+        ],
+        "title": "Outcome",
+        "type": "object"
+      },
       "Page": {
         "properties": {
           "label": {
@@ -1666,6 +1960,203 @@
           "updated_at"
         ],
         "title": "Paper",
+        "type": "object"
+      },
+      "PaperClaim-Input": {
+        "additionalProperties": false,
+        "description": "A researcher transcription, not a machine interpretation of a table.",
+        "properties": {
+          "costs": {
+            "enum": [
+              "same",
+              "different",
+              "unknown"
+            ],
+            "title": "Costs",
+            "type": "string"
+          },
+          "data": {
+            "enum": [
+              "same",
+              "different",
+              "unknown"
+            ],
+            "title": "Data",
+            "type": "string"
+          },
+          "excerpt": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "market": {
+            "enum": [
+              "same",
+              "different",
+              "unknown"
+            ],
+            "title": "Market",
+            "type": "string"
+          },
+          "methodology": {
+            "enum": [
+              "same",
+              "different",
+              "unknown"
+            ],
+            "title": "Methodology",
+            "type": "string"
+          },
+          "metric": {
+            "enum": [
+              "total_return",
+              "max_drawdown",
+              "sharpe"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Notes",
+            "type": "string"
+          },
+          "page": {
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          },
+          "period": {
+            "enum": [
+              "same",
+              "different",
+              "unknown"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "metric",
+          "value",
+          "page",
+          "excerpt",
+          "market",
+          "data",
+          "period",
+          "costs",
+          "methodology",
+          "notes"
+        ],
+        "title": "PaperClaim",
+        "type": "object"
+      },
+      "PaperClaim-Output": {
+        "additionalProperties": false,
+        "description": "A researcher transcription, not a machine interpretation of a table.",
+        "properties": {
+          "costs": {
+            "enum": [
+              "same",
+              "different",
+              "unknown"
+            ],
+            "title": "Costs",
+            "type": "string"
+          },
+          "data": {
+            "enum": [
+              "same",
+              "different",
+              "unknown"
+            ],
+            "title": "Data",
+            "type": "string"
+          },
+          "excerpt": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "market": {
+            "enum": [
+              "same",
+              "different",
+              "unknown"
+            ],
+            "title": "Market",
+            "type": "string"
+          },
+          "methodology": {
+            "enum": [
+              "same",
+              "different",
+              "unknown"
+            ],
+            "title": "Methodology",
+            "type": "string"
+          },
+          "metric": {
+            "enum": [
+              "total_return",
+              "max_drawdown",
+              "sharpe"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Notes",
+            "type": "string"
+          },
+          "page": {
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          },
+          "period": {
+            "enum": [
+              "same",
+              "different",
+              "unknown"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "value",
+          "page",
+          "excerpt",
+          "market",
+          "data",
+          "period",
+          "costs",
+          "methodology",
+          "notes"
+        ],
+        "title": "PaperClaim",
         "type": "object"
       },
       "PaperExtraction": {
@@ -2049,6 +2540,68 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "Protocol": {
+        "additionalProperties": false,
+        "properties": {
+          "boundary": {
+            "const": "reset_cash_no_pending_orders",
+            "default": "reset_cash_no_pending_orders",
+            "title": "Boundary",
+            "type": "string"
+          },
+          "development_bars": {
+            "title": "Development Bars",
+            "type": "integer"
+          },
+          "development_end": {
+            "format": "date-time",
+            "title": "Development End",
+            "type": "string"
+          },
+          "experiment": {
+            "$ref": "#/components/schemas/Experiment-Output"
+          },
+          "grid": {
+            "items": {
+              "$ref": "#/components/schemas/Costs"
+            },
+            "title": "Grid",
+            "type": "array"
+          },
+          "holdout_bars": {
+            "title": "Holdout Bars",
+            "type": "integer"
+          },
+          "prefixes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Prefixes",
+            "type": "array"
+          },
+          "prior_exposure": {
+            "title": "Prior Exposure",
+            "type": "boolean"
+          },
+          "version": {
+            "const": "chronological-v1",
+            "default": "chronological-v1",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "experiment",
+          "development_end",
+          "development_bars",
+          "holdout_bars",
+          "prior_exposure",
+          "grid",
+          "prefixes"
+        ],
+        "title": "Protocol",
+        "type": "object"
+      },
       "Results": {
         "properties": {
           "benchmark": {
@@ -2111,6 +2664,15 @@
             "title": "Content Sha256",
             "type": "string"
           },
+          "decision": {
+            "default": "approved",
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
           "expires_at": {
             "format": "date-time",
             "title": "Expires At",
@@ -2161,6 +2723,16 @@
           "run_id": {
             "title": "Run Id",
             "type": "string"
+          },
+          "validation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValidationArtifacts"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "versions": {
             "additionalProperties": {
@@ -2386,6 +2958,16 @@
             ],
             "title": "End"
           },
+          "experiment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Experiment-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fee_bps": {
             "anyOf": [
               {
@@ -2509,6 +3091,16 @@
           },
           "plan": {
             "$ref": "#/components/schemas/RunPlan"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Protocol"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3278,6 +3870,114 @@
           "pnl"
         ],
         "title": "Trade",
+        "type": "object"
+      },
+      "ValidationArtifacts": {
+        "additionalProperties": false,
+        "properties": {
+          "portfolios": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "development",
+                "holdout",
+                "frictionless",
+                "stress"
+              ]
+            },
+            "title": "Portfolios",
+            "type": "object"
+          },
+          "report_sha256": {
+            "title": "Report Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report_sha256",
+          "portfolios"
+        ],
+        "title": "ValidationArtifacts",
+        "type": "object"
+      },
+      "ValidationReport": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_sha256": {
+            "title": "Approval Sha256",
+            "type": "string"
+          },
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/Comparison"
+          },
+          "first_changed_signal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Changed Signal"
+          },
+          "full_results_sha256": {
+            "title": "Full Results Sha256",
+            "type": "string"
+          },
+          "missing_bars": {
+            "title": "Missing Bars",
+            "type": "integer"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/Outcome"
+            },
+            "title": "Outcomes",
+            "type": "array"
+          },
+          "tested_prefixes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Tested Prefixes",
+            "type": "array"
+          },
+          "version": {
+            "const": "validation-v1",
+            "default": "validation-v1",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approval_sha256",
+          "full_results_sha256",
+          "checks",
+          "comparison",
+          "outcomes",
+          "missing_bars",
+          "tested_prefixes",
+          "first_changed_signal",
+          "caveats"
+        ],
+        "title": "ValidationReport",
         "type": "object"
       },
       "ValidationRequest": {
@@ -7233,6 +7933,223 @@
           }
         },
         "summary": "Read Results",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/runs/{run_id}/validation": {
+      "get": {
+        "operationId": "read_validation_api_v1_projects__project_id__runs__run_id__validation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Read Validation",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/runs/{run_id}/validation/{scenario}": {
+      "get": {
+        "operationId": "read_scenario_api_v1_projects__project_id__runs__run_id__validation__scenario__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scenario",
+            "required": true,
+            "schema": {
+              "enum": [
+                "development",
+                "holdout",
+                "frictionless",
+                "stress"
+              ],
+              "title": "Scenario",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Results"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Read Scenario",
         "tags": [
           "backtests"
         ]
