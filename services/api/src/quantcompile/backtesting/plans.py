@@ -13,6 +13,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationErro
 from quantcompile.backtesting.models import ENGINE, Execution, RateBps
 from quantcompile.datasets.models import INTERVALS, DatasetImport
 from quantcompile.errors import InvalidRequestError
+from quantcompile.validation.models import Experiment, Protocol, ValidationArtifacts
 from quantcompile_contracts.specification import canonical_json
 
 
@@ -35,6 +36,7 @@ class RunRequest(Frozen):
         default=Decimal(0), ge=0, le=1, max_digits=13, decimal_places=12
     )
     missing_bar_policy: Literal["warn", "stop"] = "warn"
+    experiment: Experiment | None = None
 
 
 class RunPlan(Frozen):
@@ -87,6 +89,8 @@ class RunReview(Frozen):
     approval_id: UUID
     expires_at: AwareDatetime
     plan: RunPlan
+    # Preserve the exact v1 digest of existing full-window reviews.
+    protocol: Protocol | None = Field(default=None, exclude_if=lambda value: value is None)
 
     def digest(self) -> str:
         return hashlib.sha256(canonical_json(self.model_dump(mode="json"))).hexdigest()
@@ -103,6 +107,7 @@ class RunApproval(Frozen):
     expires_at: AwareDatetime
     content_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     approved_by: str = Field(min_length=1, max_length=200)
+    decision: Literal["approved", "rejected"] = "approved"
 
 
 class RunManifest(Frozen):
@@ -114,6 +119,7 @@ class RunManifest(Frozen):
     results_sha256: str
     bars: int
     versions: dict[str, str]
+    validation: ValidationArtifacts | None = None
 
 
 def window(request: RunRequest, first: datetime, last: datetime) -> tuple[datetime, datetime]:

@@ -8,7 +8,7 @@ code, independently executed deterministic backtests and transparent validation 
 
 ## Status
 
-**Phase 3: offline and scoped external agent workflows available.**
+**Phase 4: chronological validation and experiment comparison available.**
 See [PLAN.md](PLAN.md) for milestones and acceptance gates and [AGENTS.md](AGENTS.md) for the
 contributor and coding-agent workflow.
 
@@ -28,11 +28,13 @@ What works today, locally and without any AI provider:
   marked equity, a buy-and-hold comparison and reasoned undefined statistics.
 - Persistent backtests with reviewed inputs, progress, cancellation, equity and drawdown
   plots, fill and trade logs, warnings and run manifests.
+- Reviewed holdouts, signal diagnostics, fee and slippage scenarios, and an attempt register
+  that includes rejections, failures, cancellations and comparisons with the paper.
 - A local example adapter, proposal inbox and replayable task history. It does not use a model.
 - [External stdio MCP clients](docs/external-agents.md), with explicit resource selection,
   time-limited grants, disconnect, validation and optional review-only submissions.
 
-Not available yet: validation, exports, embedded provider authentication or verified Claude access.
+Not available yet: exports, embedded provider authentication or verified Claude access.
 QuantCompile is research software. It is not investment advice, it
 does not guarantee that any strategy is profitable, and the MVP will not place real orders.
 
@@ -140,6 +142,14 @@ only the selected bars and parameters; it cannot supply performance figures. See
 [signal contract and limitations](docs/adr/0013-strategy-versions.md).
 
 ## Running the offline example
+
+To follow the paper's split, **start here before running a full backtest**: after approving
+the built-in strategy, choose **Experiments → New holdout**. Use the example dataset and
+10,000 cash. Enter a hypothesis and `2021-01-01 00:00` UTC as the holdout start. Leave paper
+comparison off: the sample reports no results. Review the dates, assumptions, costs and
+exposure before approving. The [validation walkthrough](docs/methodology/chronological-v1.md)
+includes expected results, limitations and how to inspect all four portfolios. Later runs
+over the same test dates are exploratory.
 
 After approving the unchanged built-in strategy, click **Configure backtest**. Choose the
 bundled SYN/USD 1d dataset, keep 10,000 starting cash and leave dates, fee, slippage and

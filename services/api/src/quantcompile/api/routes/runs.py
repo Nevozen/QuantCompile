@@ -9,6 +9,7 @@ from quantcompile.application import runs
 from quantcompile.backtesting.models import Results
 from quantcompile.backtesting.plans import RunApproval, RunManifest, RunPlan, RunPreview, RunRequest
 from quantcompile.persistence.models import Job
+from quantcompile.validation.models import Protocol, Scenario, ValidationReport
 
 router = APIRouter(prefix="/projects/{project_id}/runs", tags=["backtests"])
 
@@ -17,6 +18,7 @@ class Backtest(BaseModel):
     job: schemas.Job
     plan: RunPlan
     manifest: RunManifest | None
+    protocol: Protocol | None
 
 
 class Backtests(BaseModel):
@@ -28,6 +30,7 @@ def _view(job: Job) -> Backtest:
     return Backtest(
         job=schemas.Job.model_validate(job),
         plan=job.input["plan"],
+        protocol=job.input.get("protocol"),
         manifest=job.result if job.state == "succeeded" else None,
     )
 
@@ -36,7 +39,7 @@ def _view(job: Job) -> Backtest:
 def preview_backtest(
     project_id: str, body: RunRequest, session: SessionDep, workspace: WorkspaceDep
 ) -> RunPreview:
-    return runs.preview(runs.prepare(session, workspace, project_id, body))
+    return runs.preview(session, workspace, project_id, body)
 
 
 @router.post("", status_code=status.HTTP_202_ACCEPTED)
@@ -66,3 +69,18 @@ def read_results(
 ) -> Response:
     data = runs.results(workspace, runs.get_run(session, project_id, run_id))
     return Response(data, media_type="application/json")
+
+
+@router.get("/{run_id}/validation")
+def read_validation(
+    project_id: str, run_id: str, session: SessionDep, workspace: WorkspaceDep
+) -> ValidationReport:
+    return runs.validation(workspace, runs.get_run(session, project_id, run_id))
+
+
+@router.get("/{run_id}/validation/{scenario}", response_model=Results)
+def read_scenario(
+    project_id: str, run_id: str, scenario: Scenario, session: SessionDep, workspace: WorkspaceDep
+) -> Response:
+    job = runs.get_run(session, project_id, run_id)
+    return Response(runs.scenario_results(workspace, job, scenario), media_type="application/json")

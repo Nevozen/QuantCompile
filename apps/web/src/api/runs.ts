@@ -5,6 +5,8 @@ import { apiRequest, type Job, type Schemas } from "./client";
 export type Run = Schemas["Backtest"];
 export type RunRequest = Schemas["RunRequest"];
 export type RunPlan = Schemas["RunPlan"];
+export type Protocol = Schemas["Protocol"];
+export type Scenario = Schemas["Outcome"]["scenario"];
 export const runsPath = (project: string) => `/projects/${encodeURIComponent(project)}/runs`;
 const active = (job: Job) => job.state === "queued" || job.state === "running";
 
@@ -28,13 +30,28 @@ export function useRun(project: string, id: string) {
   });
 }
 
-export function useResults(project: string, id: string) {
+export function useValidation(project: string, id: string) {
   return useQuery({
-    queryKey: ["results", project, id],
+    queryKey: ["validation", project, id],
     queryFn: ({ signal }) =>
-      apiRequest<Schemas["Results"]>(`${runsPath(project)}/${encodeURIComponent(id)}/results`, {
-        signal,
-      }),
+      apiRequest<Schemas["ValidationReport"]>(
+        `${runsPath(project)}/${encodeURIComponent(id)}/validation`,
+        { signal },
+      ),
+    enabled: !!id,
+  });
+}
+
+export function useResults(project: string, id: string, scenario?: Scenario) {
+  return useQuery({
+    queryKey: ["results", project, id, scenario],
+    queryFn: ({ signal }) =>
+      apiRequest<Schemas["Results"]>(
+        `${runsPath(project)}/${encodeURIComponent(id)}/${scenario ? `validation/${scenario}` : "results"}`,
+        {
+          signal,
+        },
+      ),
     enabled: !!id,
     staleTime: Infinity,
     gcTime: 0,

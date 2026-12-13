@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
 import type { Schemas } from "../api/client";
-import { useResults } from "../api/runs";
+import { type Scenario, useResults } from "../api/runs";
 import { ErrorState, LoadingState } from "./states";
 import { Button, Section } from "./ui";
 
@@ -319,8 +319,16 @@ function Ledger({ results }: { results: Results }) {
   );
 }
 
-export function RunResults({ project, id }: { project: string; id: string }) {
-  const query = useResults(project, id);
+export function RunResults({
+  project,
+  id,
+  scenario,
+}: {
+  project: string;
+  id: string;
+  scenario?: Scenario | undefined;
+}) {
+  const query = useResults(project, id, scenario);
   if (query.isPending) return <LoadingState label="Verifying results..." />;
   if (query.isError) return <ErrorState error={query.error} />;
   const results = query.data;

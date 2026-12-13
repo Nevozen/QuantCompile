@@ -33,3 +33,4 @@ the evidence behind it and its consequences.
 | [0014](0014-reviewed-backtests.md) | Reviewed backtests and immutable results | Accepted |
 | [0015](0015-agent-proposals.md) | Supervised sessions and review-only proposals | Accepted |
 | [0016](0016-scoped-external-clients.md) | Time-limited external tools, not embedded accounts | Accepted |
+| [0017](0017-chronological-trials.md) | Freeze chronological trials and record exposure | Accepted |

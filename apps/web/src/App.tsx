@@ -7,6 +7,7 @@ import { Layout } from "./components/Layout";
 import { AgentsPage } from "./pages/AgentsPage";
 import { BacktestsPage } from "./pages/BacktestsPage";
 import { DatasetsPage } from "./pages/DatasetsPage";
+import { ExperimentsPage } from "./pages/ExperimentsPage";
 import { MissingTokenPage, NotFoundPage, RouteErrorPage } from "./pages/MessagePages";
 import { PaperPage } from "./pages/PaperPage";
 import { PapersPage } from "./pages/PapersPage";
@@ -30,6 +31,7 @@ export const routes: RouteObject[] = [
       { path: "projects/:projectId", element: <ProjectPage /> },
       { path: "projects/:projectId/agents", element: <AgentsPage /> },
       { path: "projects/:projectId/backtests", element: <BacktestsPage /> },
+      { path: "projects/:projectId/experiments", element: <ExperimentsPage /> },
       { path: "projects/:projectId/datasets", element: <DatasetsPage /> },
       { path: "projects/:projectId/papers", element: <PapersPage /> },
       { path: "projects/:projectId/papers/:paperId", element: <PaperPage /> },
