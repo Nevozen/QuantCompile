@@ -27,6 +27,7 @@ def build(workspace: Workspace, session: Session, job: Job, options: ExportOptio
     manifest = RunManifest.model_validate(job.result)
     if options.results_sha256 != manifest.results_sha256 or plan.project_id != job.project_id:
         raise ConflictError("stale_export", "Review the selected run before exporting.")
+    runs.verify_sources(workspace, plan.paper_sha256, plan.csv_sha256)
     if options.include_dataset and not (
         options.redistribution_confirmed and can_include(plan.dataset, plan.csv_sha256)
     ):

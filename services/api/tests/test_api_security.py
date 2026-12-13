@@ -82,6 +82,38 @@ def test_api_responses_carry_protective_headers(client: TestClient) -> None:
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
 
 
+def test_reject_unknown_length_upload_before_parsing(client: TestClient) -> None:
+    response = client.post(
+        "/api/v1/projects",
+        content=iter([b'{"name":', b'"example"}']),
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 400
+    assert _error_code(response) == "invalid_length"
+    assert client.get("/api/v1/projects").json()["total"] == 0
+
+
+def test_unexpected_request_failure_keeps_private_values_out_of_logs(
+    workspace: Workspace, policy: AccessPolicy, caplog: pytest.LogCaptureFixture
+) -> None:
+    app = create_app(workspace, policy)
+
+    @app.get("/api/v1/problem")
+    def fail() -> None:
+        raise RuntimeError("private research contents")
+
+    with TestClient(app, base_url=BASE_URL) as browser:
+        response = browser.get(
+            "/api/v1/problem", headers={"Authorization": f"Bearer {policy.token}"}
+        )
+    assert response.status_code == 500
+    assert _error_code(response) == "internal_error"
+    assert response.headers["x-request-id"] in caplog.text
+    assert "private research contents" not in response.text + caplog.text
+    assert policy.token not in response.text + caplog.text
+    assert response.headers["cache-control"] == "no-store"
+
+
 def test_interactive_docs_and_schema_are_not_served(client: TestClient) -> None:
     for path in ("/docs", "/redoc", "/openapi.json"):
         assert client.get(path).status_code == 404

@@ -16,6 +16,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Final
 
+from quantcompile.errors import ConflictError
+from quantcompile.storage.ownership import reject_links
+
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _CHUNK: Final = 1024 * 1024
 TEMP_PREFIX: Final = ".tmp-"
@@ -62,20 +65,32 @@ class ArtifactStore:
 
     def path(self, sha256: str) -> Path:
         digest = _check_digest(sha256)
-        return self._blobs / digest[:2] / digest
+        target = self._blobs / digest[:2] / digest
+        reject_links(self.root, self._blobs, target.parent, target)
+        return target
 
     def exists(self, sha256: str) -> bool:
         return self.path(sha256).is_file()
 
+    def _stored(self, target: Path) -> bool:
+        if not target.is_file():
+            return False
+        if not self.verify(target.name):
+            raise ConflictError(
+                "artifact_changed", "Stored content is damaged. Restore a verified backup."
+            )
+        return True
+
     def put_bytes(self, data: bytes) -> StoredArtifact:
         digest = hashlib.sha256(data).hexdigest()
         target = self.path(digest)
-        if not target.is_file():
+        if not self._stored(target):
             atomic_write(target, [data])
         return StoredArtifact(digest, len(data))
 
     def put_stream(self, stream: BinaryIO, max_bytes: int) -> StoredArtifact:
         """Copy a stream into the store, hashing as it goes and stopping at ``max_bytes``."""
+        reject_links(self.root, self._blobs)
         self._blobs.mkdir(parents=True, exist_ok=True)
         handle, temporary = tempfile.mkstemp(prefix=TEMP_PREFIX, dir=self._blobs)
         digest = hashlib.sha256()
@@ -91,7 +106,7 @@ class ArtifactStore:
                 out.flush()
                 os.fsync(out.fileno())
             target = self.path(digest.hexdigest())
-            if target.is_file():
+            if self._stored(target):
                 Path(temporary).unlink()
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -115,11 +130,26 @@ class ArtifactStore:
                 digest.update(chunk)
         return digest.hexdigest() == sha256
 
-    def digests(self) -> Iterator[str]:
+    def _entries(self) -> Iterator[Path]:
+        reject_links(self.root, self._blobs)
         if not self._blobs.is_dir():
             return
-        for path in self._blobs.glob("*/*"):
-            if path.is_file() and _SHA256.fullmatch(path.name):
+        for entry in self._blobs.iterdir():
+            reject_links(entry)
+            if entry.name.startswith(TEMP_PREFIX) and entry.is_file():
+                yield entry
+            elif re.fullmatch("[0-9a-f]{2}", entry.name) and entry.is_dir():
+                for path in entry.iterdir():
+                    reject_links(path)
+                    if path.is_file() and (
+                        path.name.startswith(TEMP_PREFIX)
+                        or (path.name.startswith(entry.name) and _SHA256.fullmatch(path.name))
+                    ):
+                        yield path
+
+    def digests(self) -> Iterator[str]:
+        for path in self._entries():
+            if not path.name.startswith(TEMP_PREFIX):
                 yield path.name
 
     def reconcile(self, referenced: Iterable[str]) -> list[str]:
@@ -129,10 +159,8 @@ class ArtifactStore:
         start-up, because a blob is written before the row that references it is committed.
         """
         keep = set(referenced)
-        removed = [digest for digest in self.digests() if digest not in keep]
-        for digest in removed:
-            self.path(digest).unlink(missing_ok=True)
-        if self._blobs.is_dir():
-            for temporary in self._blobs.rglob(f"{TEMP_PREFIX}*"):
-                temporary.unlink(missing_ok=True)
-        return removed
+        # Validate the entire managed layout before removing the first leftover.
+        obsolete = [entry for entry in self._entries() if entry.name not in keep]
+        for entry in obsolete:
+            entry.unlink(missing_ok=True)
+        return [entry.name for entry in obsolete if not entry.name.startswith(TEMP_PREFIX)]

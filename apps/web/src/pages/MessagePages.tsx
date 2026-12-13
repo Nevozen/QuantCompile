@@ -11,9 +11,10 @@ export function MissingTokenPage() {
         <h1 className="text-base font-semibold">Open QuantCompile from its start-up link</h1>
       </div>
       <p className="text-zinc-600 dark:text-zinc-400">
-        For your security, the local API only answers this browser tab when it was opened from the
-        link that <code className="font-mono">quantcompile serve</code> prints at start-up. Start
-        QuantCompile again, or copy that link into the address bar.
+        Use the tab opened by <code className="font-mono">quantcompile serve</code>. If it was
+        closed, stop the local server and start it again with{" "}
+        <code className="font-mono">--no-browser</code> to print a new private link. Do not share
+        it.
       </p>
     </div>
   );
@@ -30,7 +31,6 @@ export function NotFoundPage() {
 /** Shown when a page fails to render; the rest of the application keeps working. */
 export function RouteErrorPage() {
   const error = useRouteError();
-  console.error(error);
   return (
     <div className="space-y-4">
       <ErrorState error={error} />

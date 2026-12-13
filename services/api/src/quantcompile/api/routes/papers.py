@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from quantcompile.api import schemas
 from quantcompile.api.dependencies import SessionDep, WorkspaceDep
 from quantcompile.application import papers
+from quantcompile.errors import ConflictError
 from quantcompile.persistence.models import Paper
 
 router = APIRouter(tags=["papers"])
@@ -107,6 +108,8 @@ def read_page(paper_id: str, page: PageNumber, session: SessionDep) -> schemas.P
 def read_original(paper_id: str, session: SessionDep, workspace: WorkspaceDep) -> FileResponse:
     """The original PDF exactly as imported."""
     paper = papers.get_paper(session, paper_id)
+    if not workspace.artifacts.verify(paper.sha256):
+        raise ConflictError("paper_changed", "The stored PDF is missing or its hash has changed.")
     return FileResponse(
         workspace.artifacts.path(paper.sha256),
         media_type="application/pdf",

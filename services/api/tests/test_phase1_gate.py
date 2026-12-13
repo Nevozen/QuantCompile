@@ -150,7 +150,7 @@ def test_extraction_cut_off_by_a_crash_is_interrupted_and_can_be_retried(
         job = session.get(Job, paper["extraction"]["job_id"])
         assert job is not None
         job.state, job.finished_at = "running", None
-    crashed.engine.dispose()
+    crashed.close()
 
     with running(settings) as client:
         current = client.get(f"/api/v1/papers/{paper['id']}").json()

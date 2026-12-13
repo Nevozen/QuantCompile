@@ -35,3 +35,4 @@ the evidence behind it and its consequences.
 | [0016](0016-scoped-external-clients.md) | Time-limited external tools, not embedded accounts | Accepted |
 | [0017](0017-chronological-trials.md) | Freeze chronological trials and record exposure | Accepted |
 | [0018](0018-research-packages.md) | Inspectable packages with constrained offline replay | Accepted |
+| [0019](0019-workspace-ownership.md) | Exclusive ownership and recovery before serving a workspace | Accepted |

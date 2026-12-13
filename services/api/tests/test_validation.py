@@ -22,6 +22,7 @@ from quantcompile.errors import ConflictError
 from quantcompile.strategies import signals
 from quantcompile.validation.evaluate import compare_claim
 from quantcompile.validation.models import PaperClaim
+from quantcompile.workspace import Workspace
 
 EXPERIMENT = {
     "hypothesis": "Does the frozen crossover beat hold?",
@@ -53,7 +54,10 @@ def _wait(client: TestClient, url: str) -> dict[str, Any]:
 
 
 def test_holdout_is_reset_and_cost_grid_is_replayable(
-    client: TestClient, example_run: tuple[str, dict[str, str]], settings: Settings
+    client: TestClient,
+    example_run: tuple[str, dict[str, str]],
+    settings: Settings,
+    workspace: Workspace,
 ) -> None:
     url, inputs = example_run
     request = {**inputs, "experiment": EXPERIMENT}
@@ -117,6 +121,7 @@ def test_holdout_is_reset_and_cost_grid_is_replayable(
     repeat = client.post(url, json=_approval(client, url, request)).json()
     assert repeat["protocol"]["prior_exposure"] is True
     assert _wait(client, url + "/" + repeat["job"]["id"])["job"]["state"] == "succeeded"
+    workspace.close()
     restarted = open_application(settings)
     try:
         with restarted.sessions() as session:

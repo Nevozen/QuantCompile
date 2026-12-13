@@ -2,21 +2,28 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 import pytest
+from alembic import command
 from alembic.autogenerate import compare_metadata
+from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
-from sqlalchemy import text
+from sqlalchemy import event, inspect, text
 from sqlalchemy.exc import IntegrityError, StatementError
 
+from quantcompile.application.bootstrap import open_application
 from quantcompile.config import Settings, default_data_dir
+from quantcompile.errors import ConflictError
 from quantcompile.persistence.database import (
+    MIGRATIONS_PACKAGE,
     create_database_engine,
     current_revision,
     head_revision,
     migrate,
 )
 from quantcompile.persistence.models import Base, Job, Project
+from quantcompile.storage.artifacts import ArtifactStore
 from quantcompile.workspace import Workspace
 
 
@@ -59,6 +66,54 @@ def test_migrating_twice_is_a_no_op(tmp_path: Path) -> None:
     migrate(engine)
     assert current_revision(engine) == head_revision()
     engine.dispose()
+
+
+def test_upgrade_rolls_back_ddl_and_keeps_the_original_project(settings: Settings) -> None:
+    engine = create_database_engine(settings.database_path)
+    config = Config()
+    config.set_main_option("script_location", f"{MIGRATIONS_PACKAGE}:.")
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0001")
+        connection.execute(
+            text(
+                "INSERT INTO projects VALUES ('old', 'Existing study', 'preserve', 0, "
+                "'2026-12-01T00:00:00.000000Z', '2026-12-01T00:00:00.000000Z')"
+            )
+        )
+
+    def fail_after_first_table(_conn: Any, _cursor: Any, sql: str, *_: Any) -> None:
+        if "CREATE TABLE paper_pages" in sql:
+            raise OSError("interrupted migration")
+
+    event.listen(engine, "before_cursor_execute", fail_after_first_table)
+    with pytest.raises(OSError, match="interrupted migration"):
+        migrate(engine)
+    assert current_revision(engine) == "0001"
+    assert "papers" not in inspect(engine).get_table_names()
+    engine.dispose()
+    reopened = open_application(settings)
+    try:
+        assert current_revision(reopened.engine) == head_revision()
+        with reopened.sessions() as session:
+            project = session.get(Project, "old")
+            assert project is not None
+            assert project.name == "Existing study"
+    finally:
+        reopened.close()
+
+
+def test_missing_database_never_reconciles_retained_artifacts(settings: Settings) -> None:
+    store = ArtifactStore(settings.artifacts_dir)
+    study = store.put_bytes(b"recover me")
+    with pytest.raises(ConflictError, match="without a versioned database"):
+        open_application(settings)
+    assert not settings.database_path.exists()
+    assert store.read_bytes(study.sha256) == b"recover me"
+    settings.database_path.touch()
+    with pytest.raises(ConflictError, match="without a versioned database"):
+        open_application(settings)
+    assert store.verify(study.sha256)
 
 
 def test_sqlite_enforces_foreign_keys_and_uses_wal(workspace: Workspace) -> None:

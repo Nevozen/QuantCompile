@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -33,8 +32,6 @@ from quantcompile.api.routes import (
 from quantcompile.api.security import AccessPolicy, LocalAccessMiddleware, error_body
 from quantcompile.errors import AppError
 from quantcompile.workspace import Workspace
-
-logger = logging.getLogger(__name__)
 
 API_V1: Final = "/api/v1"
 TITLE: Final = "QuantCompile local API"
@@ -77,11 +74,6 @@ async def _http_error(request: Request, exc: Exception) -> JSONResponse:
     error = cast(HTTPException, exc)
     code = _HTTP_CODES.get(error.status_code, "http_error")
     return _error(request, error.status_code, code, str(error.detail))
-
-
-async def _unexpected_error(request: Request, exc: Exception) -> JSONResponse:
-    logger.exception("unhandled error for request %s", _request_id(request), exc_info=exc)
-    return _error(request, 500, "internal_error", "an unexpected error occurred")
 
 
 def _ui_router(ui_dir: Path) -> APIRouter:
@@ -156,7 +148,6 @@ def create_app(workspace: Workspace, policy: AccessPolicy, ui_dir: Path | None =
     app.add_exception_handler(AppError, _app_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(HTTPException, _http_error)
-    app.add_exception_handler(Exception, _unexpected_error)
 
     app.include_router(_api_router())
     if ui_dir is not None and (ui_dir / "index.html").is_file():

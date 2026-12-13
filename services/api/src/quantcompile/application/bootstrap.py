@@ -14,6 +14,15 @@ logger = logging.getLogger(__name__)
 
 def open_application(settings: Settings) -> Workspace:
     workspace = Workspace.open(settings)
+    try:
+        _initialize(workspace)
+    except BaseException:
+        workspace.close()
+        raise
+    return workspace
+
+
+def _initialize(workspace: Workspace) -> None:
     workspace.jobs.register(papers.EXTRACT_JOB, papers.extraction_handler(workspace))
     workspace.jobs.register(runs.BACKTEST, runs.handler(workspace), requires_review=True)
     workspace.jobs.register(AGENT_JOB, agents.handler(workspace), requires_review=True)
@@ -23,6 +32,5 @@ def open_application(settings: Settings) -> Workspace:
     removed = workspace.artifacts.reconcile(referenced)
     if removed:
         logger.info("removed %d unreferenced artifact(s)", len(removed))
-    for leftover in settings.scratch_dir.glob("extract-*.json"):
+    for leftover in workspace.settings.scratch_dir.glob("extract-*.json"):
         leftover.unlink(missing_ok=True)
-    return workspace

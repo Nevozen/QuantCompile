@@ -55,6 +55,7 @@ def prepare(
     revision = strategies.verify(session, code)
     spec = revision.content
     data = datasets.get_version(session, project_id, request.dataset_id)
+    verify_sources(workspace, spec["source"]["pdf_sha256"], data.csv_sha256)
     declaration = DatasetImport.model_validate(data.declaration)
     policy, overrides = execution(spec, declaration, request)
     report = datasets.read_report(workspace.artifacts, data)
@@ -87,6 +88,13 @@ def prepare(
         execution=policy,
         overrides=overrides,
     )
+
+
+def verify_sources(workspace: Workspace, pdf_sha256: str, csv_sha256: str) -> None:
+    if not workspace.artifacts.verify(pdf_sha256) or not workspace.artifacts.verify(csv_sha256):
+        raise ConflictError(
+            "source_changed", "The original PDF or CSV is missing or no longer matches its hash."
+        )
 
 
 def preview(

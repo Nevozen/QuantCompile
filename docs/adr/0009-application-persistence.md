@@ -43,8 +43,8 @@ rules out Redis or Celery for the MVP.
 
 ## Consequences
 
-- One API process owns the database and the queue; running two instances on one data directory is
-  unsupported.
+- One API process owns the database and the queue. [ADR-0019](0019-workspace-ownership.md)
+  enforces this before migration, recovery and reconciliation.
 - A blob is written before the row that references it, so reconciliation runs only at start-up,
   when no import is in progress.
 - Revisit if concurrent multi-process writers, very large job volumes or hosted deployment become

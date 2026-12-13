@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import logging
 import secrets
 import uuid
 from collections.abc import Iterable
@@ -23,6 +24,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from quantcompile.agents.access import MCP_PATH, Connections
 
+logger = logging.getLogger(__name__)
 API_PREFIX: Final = "/api/"
 PUBLIC_API_PATHS: Final = frozenset({"/api/v1/health"})
 UI_CONTENT_SECURITY_POLICY: Final = "; ".join(
@@ -71,7 +73,7 @@ class AccessPolicy:
         cls, *, token: str, host: str, port: int, extra_origins: Iterable[str] = ()
     ) -> AccessPolicy:
         names = {host, "localhost"} if host == "127.0.0.1" else {host}
-        hosts = {f"{name}:{port}" for name in names}
+        hosts = {f"[{name}]:{port}" if ":" in name else f"{name}:{port}" for name in names}
         origins = {f"http://{value}" for value in hosts} | {
             origin.rstrip("/") for origin in extra_origins
         }
@@ -110,8 +112,12 @@ class LocalAccessMiddleware:
             else:
                 scope["state"]["grant"] = grant
 
+        started = False
+
         async def send_with_headers(message: Message) -> None:
+            nonlocal started
             if message["type"] == "http.response.start":
+                started = True
                 response_headers = MutableHeaders(scope=message)
                 response_headers["x-request-id"] = request_id
                 response_headers["x-content-type-options"] = "nosniff"
@@ -129,8 +135,16 @@ class LocalAccessMiddleware:
             await send(message)
 
         if rejection is None:
-            await self.app(scope, receive, send_with_headers)
-            return
+            try:
+                await self.app(scope, receive, send_with_headers)
+                return
+            except Exception:
+                # Starlette's outer error handler re-raises exceptions to the server logger.
+                # Neither exception strings nor SQL parameters belong in application logs.
+                logger.error("Unhandled application error for request %s", request_id)
+                if started:
+                    raise RuntimeError("Response interrupted") from None
+                rejection = 500, "internal_error", "an unexpected error occurred"
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": 1008})
             return
@@ -162,12 +176,12 @@ class LocalAccessMiddleware:
             and path not in self.policy.public_paths
             and not self.policy.token_matches(headers.get("authorization", ""))
         ):
-            return 401, "unauthorized", "open QuantCompile from the link printed at start-up"
+            return 401, "unauthorized", "Open QuantCompile from the current start-up link."
         length = headers.get("content-length", "0")
         if not length.isascii() or not length.isdigit() or len(length) > 12:
             return 400, "invalid_length", "Invalid request length."
-        if path == MCP_PATH and (not int(length) or "transfer-encoding" in headers):
-            return 400, "invalid_length", "A fixed-length MCP request is required."
+        if "transfer-encoding" in headers or (path == MCP_PATH and not int(length)):
+            return 400, "invalid_length", "A fixed-length request is required."
         limit = 512 * 1024 if path == MCP_PATH else self.max_body_bytes
         if int(length) > limit:
             return 413, "too_large", f"requests are limited to {limit} bytes"
