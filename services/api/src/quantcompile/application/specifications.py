@@ -11,9 +11,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from quantcompile.application.analyses import (
+    check_paper_evidence,
     extraction_issues,
     issue_dict,
-    paper_pages,
     require_document_size,
 )
 from quantcompile.application.papers import get_paper
@@ -22,7 +22,6 @@ from quantcompile.errors import ConflictError, InvalidRequestError, NotFoundErro
 from quantcompile.persistence.models import Approval, Paper, Specification, SpecificationRevision
 from quantcompile.persistence.types import utc_now
 from quantcompile_contracts import specification as contract
-from quantcompile_contracts.evidence import check_evidence
 from quantcompile_contracts.specification import Issue
 
 MAX_TEXT_BYTES: Final = 1024 * 1024
@@ -125,7 +124,7 @@ def _paper_issues(session: Session, content: dict[str, Any], paper: Paper | None
     issues.extend(extraction_issues(session, paper))
     if paper.page_count is not None:
         locations = [(f"/evidence/{index}", item) for index, item in enumerate(content["evidence"])]
-        issues.extend(check_evidence(locations, paper_pages(session, paper)))
+        issues.extend(check_paper_evidence(session, paper, locations))
     return issues
 
 

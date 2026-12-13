@@ -47,6 +47,7 @@ export function usePages(paperId: string, enabled: boolean) {
     queryKey: paperKeys.pages(paperId),
     queryFn: ({ signal }) => apiRequest<PageList>(`/papers/${id(paperId)}/pages`, { signal }),
     enabled,
+    staleTime: Infinity,
   });
 }
 
@@ -55,6 +56,7 @@ export function usePage(paperId: string, page: number, enabled: boolean) {
     queryKey: paperKeys.page(paperId, page),
     queryFn: ({ signal }) => apiRequest<Page>(`/papers/${id(paperId)}/pages/${page}`, { signal }),
     enabled,
+    staleTime: Infinity,
   });
 }
 
@@ -124,7 +126,8 @@ export function useOriginalPdfUrl(paperId: string, enabled: boolean) {
     apiFetch(`/papers/${id(paperId)}/file`, { signal: controller.signal })
       .then((response) => response.blob())
       .then((blob) => {
-        url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+        if (controller.signal.aborted) return;
+        url = URL.createObjectURL(blob);
         setState({ url, error: null });
       })
       .catch((error: unknown) => {
