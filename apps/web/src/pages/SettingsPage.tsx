@@ -53,6 +53,8 @@ export function SettingsPage() {
             <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
               <Row label="Largest PDF">{formatBytes(settings.data.limits.max_pdf_bytes)}</Row>
               <Row label="Most PDF pages">{settings.data.limits.max_pdf_pages}</Row>
+              <Row label="Largest CSV">{formatBytes(settings.data.limits.max_csv_bytes)}</Row>
+              <Row label="Most CSV bars">{settings.data.limits.max_csv_rows.toLocaleString()}</Row>
             </dl>
           </Section>
         </div>

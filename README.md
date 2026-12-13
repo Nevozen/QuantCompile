@@ -8,7 +8,7 @@ code, independently executed deterministic backtests and transparent validation 
 
 ## Status
 
-**Phase 1 (research workspace foundation) is complete; Phase 2 (deterministic engine) is next.**
+**Phase 2 (deterministic engine) is in progress.**
 See [PLAN.md](PLAN.md) for milestones and acceptance gates and [AGENTS.md](AGENTS.md) for the
 contributor and coding-agent workflow.
 
@@ -20,8 +20,10 @@ What works today, locally and without any AI provider:
   the original PDF; scanned papers are flagged because OCR is not supported.
 - Manual paper analysis and versioned strategy specifications, validated against their schemas
   and against the paper's text, with immutable revisions and approval bound to a content hash.
+- Local CSV dataset imports: map OHLCV headers, inspect normalized bars, coverage, gaps and
+  provenance, and preserve both raw CSV and immutable Parquet versions.
 
-Not available yet: datasets, strategy code, backtests, validation, exports and AI agent
+Not available yet: strategy code, backtests, validation, exports and AI agent
 connections (Phases 2 to 4). QuantCompile is research software. It is not investment advice, it
 does not guarantee that any strategy is profitable, and the MVP will not place real orders.
 
@@ -100,6 +102,22 @@ Dependency resolution only considers packages published before the `exclude-newe
 `pyproject.toml`, and pnpm only resolves versions published at least seven days earlier
 (`minimumReleaseAge` in `pnpm-workspace.yaml`). These are deliberate supply-chain cooldowns; move
 them intentionally and review the resulting lockfile diffs.
+
+## Trying a dataset
+
+In a project, open **Datasets → Import CSV**. Choose
+[`syn-usd-1d.csv`](fixtures/datasets/synthetic/syn-usd-1d.csv), enter `SYN/USD` as the symbol,
+`synthetic` as the venue, `QuantCompile fixture` as the source and `MIT` as the license.
+Keep `1d`, `UTC`, bar open and the default headers. The preview should show 731 bars from
+2020-01-01 through 2021-12-31, with no gaps. The example project does not import this file
+automatically.
+
+For your own data, use a comma-separated UTF-8 file up to 10 MiB and 100,000 bars. Map six
+distinct headers and declare the IANA time zone. Use ISO 8601 dates or timestamps and plain
+decimals (up to 20 whole and 18 fractional digits). A bar close means the **exclusive** end,
+not the last millisecond of the bar. Fixed intervals run continuously, so market closures also
+appear as gaps. Duplicates and invalid bars reject the entire import. Each successful import
+adds a version; identical files share storage. See [ADR-0012](docs/adr/0012-normalized-parquet.md).
 
 ## Checks
 

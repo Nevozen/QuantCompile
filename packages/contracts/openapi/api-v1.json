@@ -251,6 +251,30 @@
         "title": "ApprovalRequest",
         "type": "object"
       },
+      "Body_import_dataset_api_v1_projects__project_id__datasets_post": {
+        "properties": {
+          "declaration": {
+            "contentMediaType": "application/json",
+            "contentSchema": {
+              "$ref": "#/components/schemas/DatasetImport"
+            },
+            "description": "DatasetImport as JSON text",
+            "title": "Declaration",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "declaration"
+        ],
+        "title": "Body_import_dataset_api_v1_projects__project_id__datasets_post",
+        "type": "object"
+      },
       "Body_import_paper_api_v1_projects__project_id__papers_post": {
         "properties": {
           "file": {
@@ -264,6 +288,277 @@
           "file"
         ],
         "title": "Body_import_paper_api_v1_projects__project_id__papers_post",
+        "type": "object"
+      },
+      "Columns": {
+        "additionalProperties": false,
+        "properties": {
+          "close": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Close",
+            "type": "string"
+          },
+          "high": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "High",
+            "type": "string"
+          },
+          "low": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Low",
+            "type": "string"
+          },
+          "open": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Open",
+            "type": "string"
+          },
+          "timestamp": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "volume": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp",
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ],
+        "title": "Columns",
+        "type": "object"
+      },
+      "DatasetDetail": {
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/DatasetReport"
+          },
+          "version": {
+            "$ref": "#/components/schemas/DatasetVersion"
+          }
+        },
+        "required": [
+          "version",
+          "report"
+        ],
+        "title": "DatasetDetail",
+        "type": "object"
+      },
+      "DatasetImport": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "$ref": "#/components/schemas/Columns"
+          },
+          "license": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "License",
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "symbol": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Symbol",
+            "type": "string"
+          },
+          "timeframe": {
+            "enum": [
+              "1m",
+              "5m",
+              "15m",
+              "30m",
+              "1h",
+              "4h",
+              "1d",
+              "1w"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          },
+          "timestamp_convention": {
+            "enum": [
+              "bar_open",
+              "bar_close"
+            ],
+            "title": "Timestamp Convention",
+            "type": "string"
+          },
+          "timezone": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          },
+          "venue": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Venue",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "venue",
+          "timeframe",
+          "timezone",
+          "timestamp_convention",
+          "source",
+          "license",
+          "columns"
+        ],
+        "title": "DatasetImport",
+        "type": "object"
+      },
+      "DatasetList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetVersion"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "DatasetList",
+        "type": "object"
+      },
+      "DatasetReport": {
+        "properties": {
+          "first_timestamp": {
+            "format": "date-time",
+            "title": "First Timestamp",
+            "type": "string"
+          },
+          "format_version": {
+            "const": 1,
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "last_timestamp": {
+            "format": "date-time",
+            "title": "Last Timestamp",
+            "type": "string"
+          },
+          "missing_bars": {
+            "title": "Missing Bars",
+            "type": "integer"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewBar"
+            },
+            "title": "Preview",
+            "type": "array"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "transformations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Transformations",
+            "type": "array"
+          },
+          "tzdata": {
+            "title": "Tzdata",
+            "type": "string"
+          },
+          "writer": {
+            "title": "Writer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format_version",
+          "writer",
+          "tzdata",
+          "transformations",
+          "rows",
+          "first_timestamp",
+          "last_timestamp",
+          "missing_bars",
+          "gaps",
+          "preview"
+        ],
+        "title": "DatasetReport",
+        "type": "object"
+      },
+      "DatasetVersion": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "csv_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Csv Sha256",
+            "type": "string"
+          },
+          "declaration": {
+            "$ref": "#/components/schemas/DatasetImport"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "parquet_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Parquet Sha256",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "report_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Report Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "declaration",
+          "csv_sha256",
+          "parquet_sha256",
+          "report_sha256",
+          "created_at"
+        ],
+        "title": "DatasetVersion",
         "type": "object"
       },
       "ErrorDetail": {
@@ -305,6 +600,25 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "Gap": {
+        "properties": {
+          "first_missing": {
+            "format": "date-time",
+            "title": "First Missing",
+            "type": "string"
+          },
+          "missing_bars": {
+            "title": "Missing Bars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "first_missing",
+          "missing_bars"
+        ],
+        "title": "Gap",
         "type": "object"
       },
       "Health": {
@@ -485,6 +799,14 @@
       },
       "Limits": {
         "properties": {
+          "max_csv_bytes": {
+            "title": "Max Csv Bytes",
+            "type": "integer"
+          },
+          "max_csv_rows": {
+            "title": "Max Csv Rows",
+            "type": "integer"
+          },
           "max_pdf_bytes": {
             "title": "Max Pdf Bytes",
             "type": "integer"
@@ -496,7 +818,9 @@
         },
         "required": [
           "max_pdf_bytes",
-          "max_pdf_pages"
+          "max_pdf_pages",
+          "max_csv_bytes",
+          "max_csv_rows"
         ],
         "title": "Limits",
         "type": "object"
@@ -796,6 +1120,45 @@
           "title"
         ],
         "title": "PaperUpdate",
+        "type": "object"
+      },
+      "PreviewBar": {
+        "properties": {
+          "close": {
+            "title": "Close",
+            "type": "string"
+          },
+          "high": {
+            "title": "High",
+            "type": "string"
+          },
+          "low": {
+            "title": "Low",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp",
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ],
+        "title": "PreviewBar",
         "type": "object"
       },
       "Project": {
@@ -3444,6 +3807,299 @@
         "summary": "Update Project",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/datasets": {
+      "get": {
+        "operationId": "list_datasets_api_v1_projects__project_id__datasets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "List Datasets",
+        "tags": [
+          "datasets"
+        ]
+      },
+      "post": {
+        "operationId": "import_dataset_api_v1_projects__project_id__datasets_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_dataset_api_v1_projects__project_id__datasets_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Import Dataset",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/datasets/{dataset_id}": {
+      "get": {
+        "operationId": "read_dataset_api_v1_projects__project_id__datasets__dataset_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Read Dataset",
+        "tags": [
+          "datasets"
         ]
       }
     },

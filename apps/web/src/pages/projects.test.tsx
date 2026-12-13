@@ -63,6 +63,7 @@ describe("projects", () => {
       "GET /api/v1/projects/ex1": () => json(example),
       "GET /api/v1/projects/ex1/papers": () => json({ items: [] }),
       "GET /api/v1/projects/ex1/specifications": () => json({ items: [] }),
+      "GET /api/v1/projects/ex1/datasets": () => json({ items: [] }),
     });
     const { router } = renderApp("/");
     await screen.findByText("No projects yet");
@@ -132,7 +133,12 @@ describe("settings", () => {
           database_path: "C:/data/quantcompile.sqlite3",
           schema_revision: "0001",
           telemetry: "off",
-          limits: { max_pdf_bytes: 52428800, max_pdf_pages: 1000 },
+          limits: {
+            max_pdf_bytes: 52428800,
+            max_pdf_pages: 1000,
+            max_csv_bytes: 10485760,
+            max_csv_rows: 100000,
+          },
         }),
     });
     renderApp("/settings");
