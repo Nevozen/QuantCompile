@@ -16,6 +16,7 @@ import type { Schemas } from "../api/client";
 import { usePapers } from "../api/papers";
 import { useSpecifications } from "../api/research";
 import { useRuns } from "../api/runs";
+import { AgentConnections } from "../components/AgentConnections";
 import { ErrorState, LoadingState } from "../components/states";
 import { Button, Field, PageHeader, Section, Select, TextInput } from "../components/ui";
 import { formatDateTime } from "../lib/format";
@@ -277,6 +278,7 @@ export function AgentsPage() {
   const { projectId = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const [offset, setOffset] = useState(0);
+  const [connections, setConnections] = useState(false);
   const sessions = useSessions(projectId, offset);
   const items = sessions.data?.items ?? [];
   const current = params.get("session") ?? items[0]?.job.id;
@@ -285,7 +287,17 @@ export function AgentsPage() {
       <PageHeader
         title="Agent review"
         description="Check proposals against the source before creating a revision."
+        actions={
+          <Button aria-expanded={connections} onClick={() => setConnections(!connections)}>
+            {connections ? "Hide connections" : "External connections"}
+          </Button>
+        }
       />
+      {connections && (
+        <div className="mb-4">
+          <AgentConnections key={projectId} project={projectId} />
+        </div>
+      )}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
         {current ? (
           <SessionView key={current} project={projectId} id={current} />

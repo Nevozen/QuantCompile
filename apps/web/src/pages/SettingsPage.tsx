@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useProviders } from "../api/agents";
 import { useSettings } from "../api/queries";
 import { useStrategyEnvironment } from "../api/strategies";
+import { CodexCheck } from "../components/AgentConnections";
 import { ErrorState, LoadingState } from "../components/states";
 import { Button, PageHeader, Section } from "../components/ui";
 import { formatBytes } from "../lib/format";
@@ -88,6 +89,7 @@ export function SettingsPage() {
             >
               Check runtime
             </Button>
+            <CodexCheck />
           </Section>
           <Section title="Import limits">
             <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">

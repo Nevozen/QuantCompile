@@ -778,6 +778,7 @@ source = { editable = "services/api" }
 dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
+    { name = "mcp" },
     { name = "pyarrow" },
     { name = "pypdf" },
     { name = "python-multipart" },
@@ -791,6 +792,7 @@ dependencies = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.20.1,<1.21" },
     { name = "fastapi", specifier = ">=0.165.0,<0.166" },
+    { name = "mcp", specifier = ">=2.3.0,<2.4" },
     { name = "pyarrow", specifier = "==26.0.1" },
     { name = "pypdf", specifier = ">=7.2.0,<8" },
     { name = "python-multipart", specifier = ">=0.0.34,<0.1" },
