@@ -9,7 +9,8 @@ two portfolios and hashes the complete, exact result.
 
 ## Comparable workload
 
-Windows x64, Python 3.13.18, locked dependencies, local storage, one API job worker.
+Windows 11 x64, Intel Core i5-12450H, 15.7 GiB usable RAM, Python 3.13.18,
+locked dependencies, local storage and one API job worker.
 The input was a 7,062,526-byte CSV from the first 100,000 rows of a private spot
 history. Both versions produced 8,806,143 normalized bytes. The example uses the
 installed 20/50 SMA, 50 warm-up bars, 10,000 starting cash, full allocation, 10 bps
@@ -22,26 +23,31 @@ in the application, not a flushed OS file cache. Ratios use the medians.
 
 | Operation or resource | `1ca347a` | Candidate | Change |
 |---|---:|---:|---:|
-| Import, including converter | 2,826 ms | 1,551 ms | 1.82x faster |
-| Import identical bytes again in the same project | 2,897 ms | 60.63 ms | 47.8x faster |
-| Read and verify the last 120 minutes, first | 1,358 ms | 29.53 ms | 46.0x faster |
-| Read and verify the same window again | 1,421 ms | 11.86 ms | 119.8x faster |
-| Preview a chronological holdout | 1,523 ms | 43.27 ms | 35.2x faster |
-| Submit approved backtest through completion | 5,727 ms | 4,249 ms | 1.35x faster |
-| Backtest process CPU time | 5,422 ms | 4,219 ms | 22.2% less |
-| Peak process working set through result open | 415.9 MiB | 171.0 MiB | 58.9% less |
-| Initial result request in TestClient | 98.46 ms | 51.25 ms | 1.92x faster |
+| Import, including converter | 2,750 ms | 1,316 ms | 2.09x faster |
+| Import identical bytes again in the same project | 2,826 ms | 53.54 ms | 52.8x faster |
+| Read and verify the last 120 minutes, first | 1,258 ms | 28.73 ms | 43.8x faster |
+| Read and verify the same window again | 1,392 ms | 11.42 ms | 121.9x faster |
+| Preview a chronological holdout | 1,439 ms | 39.08 ms | 36.8x faster |
+| Submit approved backtest through completion | 5,492 ms | 3,952 ms | 1.39x faster |
+| Backtest process CPU time | 5,172 ms | 3,891 ms | 24.8% less |
+| Peak process working set through result open | 416.1 MiB | 170.6 MiB | 59.0% less |
+| Initial result request in TestClient | 92.44 ms | 41.72 ms | 2.22x faster |
 | Stored result artifacts | 54,536,145 B | 717,110 B | 98.69% less |
 | Original + normalized data + result artifacts | 70,404,814 B | 16,585,779 B | 76.44% less |
 
 Import uses the application service, not HTTP upload. Backtest time includes the
 approval POST, job, artifact publication and polling at 50 ms. Opening results used
 to fetch both full portfolios; the new request returns the overview and first 25
-strategy fills. An exact midpoint request took a median 20.46 ms. Each API run
+strategy fills. An exact midpoint request took a median 12.68 ms. Each API run
 also reconstructed and hashed the full 54,536,145 bytes outside the timed open.
 All six hashes matched. Reported CPU and peak memory are for the measuring process
 including TestClient, not the converter subprocess or browser. Storage excludes
 SQLite, reports, temporary files and filesystem allocation overhead.
+
+The table uses the rerun after removing the CSV reader's background I/O thread.
+The previous three pairs measured 119.8x for the repeated read and 1.35x for the
+approved backtest. The browser and full Parquet measurements are independent of
+this rerun: neither times the CSV conversion.
 
 ### Browser
 

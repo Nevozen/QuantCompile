@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from contextlib import closing
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -29,6 +30,26 @@ DECLARATION = {
 def _url(client: TestClient, name: str = "Study") -> str:
     project = client.post("/api/v1/projects", json={"name": name}).json()
     return f"/api/v1/projects/{project['id']}/datasets"
+
+
+def test_plain_utc_csv_runs_in_the_limited_import_worker(client: TestClient) -> None:
+    # Exercise the large CSV path under the real worker limits, not in the pytest process.
+    start = datetime(2024, 1, 1, tzinfo=UTC)
+    rows = [
+        f"{start + timedelta(minutes=i):%Y-%m-%dT%H:%M:%SZ},1.000000000000000001,2,1,1,0"
+        for i in range(2_000)
+    ]
+    data = "timestamp,open,high,low,close,volume\r\n" + "\r\n".join(rows)
+    result = client.post(
+        _url(client),
+        files={"file": ("minutes.csv", data.encode("ascii"))},
+        data={"declaration": json.dumps({**DECLARATION, "timeframe": "1m"})},
+    )
+    assert result.status_code == 201, result.text
+    report = result.json()["report"]
+    assert report["rows"] == 2_000
+    assert report["last_timestamp"] == "2024-01-02T09:19:00Z"
+    assert report["preview"][0]["open"] == "1.000000000000000001"
 
 
 def test_versions_are_project_scoped_and_preserve_provenance(

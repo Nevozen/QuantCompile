@@ -67,6 +67,10 @@ def test_plain_and_quoted_utc_imports_preserve_identical_bytes_and_diagnostics(
     with pytest.raises(InvalidRequestError, match="Line 2001") as error:
         normalize(StringIO(data[:-1] + "e2"), options, plain)
     assert error.value.code == "invalid_number"
+    for suffix in (",extra", "\n\n"):
+        with pytest.raises(InvalidRequestError) as error:
+            normalize(StringIO(data[:-1] + suffix), options, plain)
+        assert error.value.code == "invalid_row"
 
 
 def test_map_sort_convert_and_report_without_filling(

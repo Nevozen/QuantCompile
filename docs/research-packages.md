@@ -89,6 +89,8 @@ extracts matched. This verifies the fixture path, not arbitrary research code.
 
 The same Windows ZIP also replayed in a non-root Linux container with the locked Linux
 wheels, networking disabled and the verifier's process limit unchanged. The normalized
-bars and the original CSV paths both reproduced all 731 bars. The reader uses an Arrow
-buffer: PyArrow's Python file adapter attempted to create an I/O thread on Linux even
-with column decoding threads disabled.
+bars and the original CSV paths both reproduced all 731 bars and the same Parquet
+digest. PyArrow's CSV reader and Python file adapter can start an I/O thread even
+with decoding threads disabled. Import and replay use in-memory operations for plain
+six-column UTC rows, the standard CSV parser for other layouts and native Arrow
+handles for Parquet. Both workers parse with `RLIMIT_NPROC` set to zero on Linux.

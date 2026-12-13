@@ -16,7 +16,6 @@ from zoneinfo import ZoneInfo
 
 import pyarrow as pa  # type: ignore[import-untyped]
 import pyarrow.compute as pc  # type: ignore[import-untyped]
-import pyarrow.csv as pacsv  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
 from quantcompile.datasets.models import (
@@ -154,30 +153,24 @@ def _table(bars: list[Bar]) -> Any:
 
 def _ordered_utc(text: str, options: DatasetImport) -> tuple[Any, list[Bar], list[Gap]] | None:
     """Fast path for plain six-column UTC exports; defer everything else to the CSV reader."""
+    if not 65_536 <= len(text) <= MAX_BYTES or '"' in text or not text.isascii():
+        return None
+    text = text.replace("\r\n", "\n").removesuffix("\n")
+    if "\r" in text or not 0 < text.count("\n") <= MAX_BARS:
+        return None
+
+    # Arrow's CSV reader starts an I/O thread even with use_threads=False, which
+    # Linux import and replay workers forbid. Split only unquoted rows in memory.
+    lines = pc.split_pattern(text, pattern="\n").values
+    header = lines[0].as_py().split(",", 6)
     names = [getattr(options.columns, key) for key in Bar._fields]
-    header = text[:1024].partition("\n")[0].removesuffix("\r").split(",")
-    if (
-        not 65536 <= len(text) <= MAX_BYTES
-        or len(header) != 6
-        or len(set(names)) != 6
-        or set(header) != set(names)
-        or '"' in text
-        or not text.isascii()
-        or text.count("\n") > MAX_BARS + 1
-    ):
+    if len(header) != 6 or len(set(names)) != 6 or set(header) != set(names):
+        return None
+    rows = pc.split_pattern(lines.slice(1), pattern=",", max_splits=6)
+    if not pc.all(pc.equal(pc.list_value_length(rows), 6)).as_py():
         return None
     try:
-        raw = pacsv.read_csv(
-            pa.BufferReader(text.encode("ascii")),
-            read_options=pacsv.ReadOptions(use_threads=False, block_size=len(text) + 1),
-            parse_options=pacsv.ParseOptions(ignore_empty_lines=False),
-            convert_options=pacsv.ConvertOptions(
-                column_types=dict.fromkeys(names, pa.string()), include_columns=names
-            ),
-        )
-        if not 0 < raw.num_rows <= MAX_BARS:
-            return None
-        stamp, *fields = (column.combine_chunks() for column in raw.columns)
+        stamp, *fields = (pc.list_element(rows, header.index(name)) for name in names)
         utc = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
         if not pc.all(pc.match_substring_regex(stamp, utc)).as_py() or not all(
             pc.all(pc.match_substring_regex(c, f"^{_DECIMAL.pattern}$")).as_py() for c in fields
@@ -192,7 +185,7 @@ def _ordered_utc(text: str, options: DatasetImport) -> tuple[Any, list[Bar], lis
         table = pa.Table.from_arrays([times, *numbers], names=list(Bar._fields))
         preview = [
             Bar(times[i].as_py(), *(Decimal(c[i].as_py()) for c in fields))
-            for i in range(min(5, raw.num_rows))
+            for i in range(min(5, len(rows)))
         ]
         return table, preview, gaps
     except (pa.ArrowInvalid, InvalidRequestError, OverflowError):
