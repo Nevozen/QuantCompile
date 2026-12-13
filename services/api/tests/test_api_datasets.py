@@ -1,0 +1,122 @@
+from __future__ import annotations
+
+import json
+from contextlib import closing
+
+import pytest
+from fastapi.testclient import TestClient
+
+from quantcompile.application import datasets, projects
+from quantcompile.application.bootstrap import open_application
+from quantcompile.config import Settings
+from quantcompile.datasets.models import MAX_BYTES, DatasetImport
+from quantcompile.workspace import Workspace
+from quantcompile_fixtures.paths import SYNTHETIC_DATASETS_DIR
+
+CSV = SYNTHETIC_DATASETS_DIR / "syn-usd-1d.csv"
+DECLARATION = {
+    "symbol": "SYN/USD",
+    "venue": "synthetic",
+    "source": "QuantCompile fixture",
+    "license": "MIT",
+    "timeframe": "1d",
+    "timezone": "UTC",
+    "timestamp_convention": "bar_open",
+    "columns": {k: k for k in ("timestamp", "open", "high", "low", "close", "volume")},
+}
+
+
+def _url(client: TestClient, name: str = "Study") -> str:
+    project = client.post("/api/v1/projects", json={"name": name}).json()
+    return f"/api/v1/projects/{project['id']}/datasets"
+
+
+def test_versions_are_project_scoped_and_preserve_provenance(
+    client: TestClient, workspace: Workspace
+) -> None:
+    url = _url(client)
+    files = {"file": (CSV.name, CSV.read_bytes(), "text/csv")}
+    created = client.post(url, files=files, data={"declaration": json.dumps(DECLARATION)})
+    assert created.status_code == 201, created.text
+    detail = created.json()
+    version = detail["version"]
+    assert detail["report"]["rows"] == 731
+    assert detail["report"]["preview"][0]["open"] == "99.94"
+    assert version["declaration"] == DECLARATION
+    assert workspace.artifacts.read_bytes(version["csv_sha256"]) == CSV.read_bytes()
+    assert workspace.artifacts.read_bytes(version["parquet_sha256"]).startswith(b"PAR1")
+    assert all(workspace.artifacts.verify(digest) for digest in workspace.artifacts.digests())
+    revised = {**DECLARATION, "source": "Another source"}
+    second = client.post(url, files=files, data={"declaration": json.dumps(revised)})
+    latest = second.json()["version"]
+    assert latest["parquet_sha256"] == version["parquet_sha256"]
+    assert latest["id"] != version["id"]
+    assert client.get(url).json()["items"] == [latest, version]
+    assert client.get(f"{url}/{version['id']}").json() == detail
+    other = _url(client, "Other")
+    assert client.get(other).json()["items"] == []
+    assert client.get(f"{other}/{version['id']}").status_code == 404
+    assert not list(workspace.settings.scratch_dir.iterdir())
+
+
+def test_reconciliation_keeps_only_referenced_datasets(settings: Settings) -> None:
+    with closing(open_application(settings)) as first:
+        with first.sessions.begin() as session:
+            project_id = projects.create_project(session, name="Study").id
+        with CSV.open("rb") as stream:
+            version, report = datasets.import_dataset(
+                first, project_id, stream, DatasetImport.model_validate(DECLARATION)
+            )
+    with closing(open_application(settings)) as reopened:
+        assert set(reopened.artifacts.digests()) == {
+            version.csv_sha256,
+            version.parquet_sha256,
+            version.report_sha256,
+        }
+        with reopened.sessions.begin() as session:
+            loaded = datasets.get_version(session, project_id, version.id)
+            assert datasets.read_report(reopened.artifacts, loaded) == report
+            projects.delete_project(session, project_id, confirm_name="Study")
+    with closing(open_application(settings)) as last:
+        assert not list(last.artifacts.digests())
+
+
+def test_enforce_file_limit_and_required_metadata(client: TestClient) -> None:
+    url = _url(client)
+    rejected = client.post(
+        url,
+        files={"file": ("large.csv", b"x" * (MAX_BYTES + 1))},
+        data={"declaration": json.dumps(DECLARATION)},
+    )
+    assert rejected.status_code == 422
+    assert rejected.json()["error"]["code"] == "too_large"
+    rejected = client.post(
+        url,
+        files={"file": (CSV.name, CSV.read_bytes())},
+        data={"declaration": json.dumps({**DECLARATION, "license": " "})},
+    )
+    assert rejected.status_code == 422
+    assert client.get(url).json()["items"] == []
+
+
+@pytest.mark.parametrize(
+    ("data", "code"),
+    [
+        (b"timestamp,open,high,low,close,close\n", "invalid_header"),
+        (b"timestamp,open,high,low,close,qty\n", "invalid_mapping"),
+        (b"\xff\xff", "invalid_csv"),
+        (b"timestamp,open,high,low,close,volume\n2024-01-01,1,2,1,2,-1", "negative_volume"),
+    ],
+)
+def test_rejected_upload_leaves_no_partial_version(
+    client: TestClient, workspace: Workspace, data: bytes, code: str
+) -> None:
+    url = _url(client)
+    result = client.post(
+        url, files={"file": ("bars.csv", data)}, data={"declaration": json.dumps(DECLARATION)}
+    )
+    assert result.status_code == 422, result.text
+    assert result.json()["error"]["code"] == code
+    assert client.get(url).json()["items"] == []
+    assert not list(workspace.artifacts.digests())
+    assert not list(workspace.settings.scratch_dir.iterdir())

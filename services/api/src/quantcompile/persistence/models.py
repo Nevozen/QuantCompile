@@ -50,6 +50,22 @@ class Project(Base):
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
 
 
+class DatasetVersion(Base):
+    """An immutable import. Different declarations can share the same normalized bars."""
+
+    __tablename__ = "dataset_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    declaration: Mapped[Any] = mapped_column(JsonText)
+    csv_sha256: Mapped[str] = mapped_column(String(64))
+    parquet_sha256: Mapped[str] = mapped_column(String(64))
+    report_sha256: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
+
+
 class Job(Base):
     __tablename__ = "jobs"
     __table_args__ = (

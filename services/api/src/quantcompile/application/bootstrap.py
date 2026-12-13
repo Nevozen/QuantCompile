@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from quantcompile.application import papers
+from quantcompile.application import datasets, papers
 from quantcompile.config import Settings
 from quantcompile.workspace import Workspace
 
@@ -15,7 +15,7 @@ def open_application(settings: Settings) -> Workspace:
     workspace = Workspace.open(settings)
     workspace.jobs.register(papers.EXTRACT_JOB, papers.extraction_handler(workspace))
     with workspace.sessions() as session:
-        referenced = papers.referenced_artifacts(session)
+        referenced = papers.referenced_artifacts(session) | datasets.referenced_artifacts(session)
     removed = workspace.artifacts.reconcile(referenced)
     if removed:
         logger.info("removed %d unreferenced artifact(s)", len(removed))

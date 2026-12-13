@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ApiError } from "../api/client";
+import { useDatasets } from "../api/datasets";
 import { usePapers } from "../api/papers";
 import { useDeleteProject, useProject, useUpdateProject } from "../api/queries";
 import { useSpecifications } from "../api/research";
@@ -109,6 +110,7 @@ export function ProjectPage() {
   const [deleting, setDeleting] = useState(false);
   const papers = usePapers(projectId);
   const specifications = useSpecifications(projectId);
+  const datasets = useDatasets(projectId);
 
   if (project.isPending) return <LoadingState label="Loading project…" />;
   if (project.isError) {
@@ -150,7 +152,7 @@ export function ProjectPage() {
           This project is archived. It is hidden from the project list until you restore it.
         </p>
       ) : null}
-      <div className="mb-4 grid gap-4 sm:grid-cols-2">
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <ContentCard
           title="Papers"
           to={`/projects/${encodeURIComponent(projectId)}/papers`}
@@ -164,6 +166,13 @@ export function ProjectPage() {
           count={specifications.data?.items.length}
           failed={specifications.isError}
           empty="Draft a specification from an imported paper."
+        />
+        <ContentCard
+          title="Datasets"
+          to={`/projects/${encodeURIComponent(projectId)}/datasets`}
+          count={datasets.data?.items.length}
+          failed={datasets.isError}
+          empty="Import OHLCV bars from a local CSV."
         />
       </div>
       <Section title="Details">

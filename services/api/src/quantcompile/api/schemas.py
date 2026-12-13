@@ -7,6 +7,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from quantcompile.datasets.models import DatasetImport, DatasetReport
+
 
 class Request(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -35,6 +37,8 @@ class Health(BaseModel):
 class Limits(BaseModel):
     max_pdf_bytes: int
     max_pdf_pages: int
+    max_csv_bytes: int
+    max_csv_rows: int
 
 
 class SystemSettings(BaseModel):
@@ -151,6 +155,25 @@ class Page(Response):
 
 Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 RevisionStatus = Literal["draft", "approved", "superseded"]
+
+
+class DatasetVersion(Response):
+    id: str
+    project_id: str
+    declaration: DatasetImport
+    csv_sha256: Sha256
+    parquet_sha256: Sha256
+    report_sha256: Sha256
+    created_at: datetime
+
+
+class DatasetList(BaseModel):
+    items: list[DatasetVersion]
+
+
+class DatasetDetail(BaseModel):
+    version: DatasetVersion
+    report: DatasetReport
 
 
 class Issue(BaseModel):

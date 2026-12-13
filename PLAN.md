@@ -4,7 +4,7 @@
 >
 > A local-first, agent-agnostic quantitative research workspace that turns trading research into reproducible strategy implementations, independently executed backtests, and transparent validation reports.
 
-**Status:** Revised proposal / pre-development (2026-12-06)  
+**Status:** Phase 2 in progress (2026-12-13)
 **Development strategy:** Observe → Reuse or independently implement → Adapt → Upgrade.  
 **Target release:** v0.1.0 (MVP)  
 **Development platform:** Local web application; desktop distribution via Tauri after the MVP is stable.  
@@ -68,7 +68,7 @@ The development agent must follow this process for each substantial component, i
 - [ ] Connect Claude through the officially supported Agent SDK/API authentication path, or use the external-agent MCP workflow.
 - [ ] Analyze a paper and create a structured, editable strategy specification.
 - [ ] Generate and review a versioned Python strategy implementation.
-- [ ] Import local CSV OHLCV datasets; normalize and store as Parquet.
+- [x] Import local CSV OHLCV datasets; normalize and store as Parquet.
 - [ ] Backtest single-asset, long-only, bar-based spot strategies with configurable costs.
 - [ ] Display equity, drawdown, trades, benchmark, and performance metrics.
 - [ ] Run chronological out-of-sample validation, cost sensitivity, and basic leakage checks.
@@ -634,7 +634,7 @@ Implement one milestone at a time. Do not start later-phase features before the 
 
 ### Phase 2 — Deterministic quantitative engine
 
-- [ ] Implement CSV mapping, validation, provenance and immutable Parquet datasets.
+- [x] Implement CSV mapping, validation, provenance and immutable Parquet datasets ([ADR-0012](docs/adr/0012-normalized-parquet.md)).
 - [ ] Implement strategy contract, isolated signal worker, approved code versions and fixture strategies.
 - [ ] Integrate engine adapter, execution assumptions, metrics, benchmark and run manifests.
 - [ ] Build backtest configuration and results views, progress and cancellation.

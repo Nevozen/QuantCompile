@@ -1,4 +1,5 @@
 import {
+  Database,
   FileText,
   FlaskConical,
   FolderOpen,
@@ -22,6 +23,7 @@ export const projectSections: { path: string; label: string; icon: NavItem["icon
   { path: "", label: "Overview", icon: LayoutDashboard },
   { path: "papers", label: "Papers", icon: FileText },
   { path: "specifications", label: "Specifications", icon: ListChecks },
+  { path: "datasets", label: "Datasets", icon: Database },
 ];
 
 function NavEntry({ item }: { item: NavItem }) {
@@ -76,8 +78,8 @@ export function Layout({ children }: { children?: ReactNode }) {
   const match = useMatch("/projects/:projectId/*");
   const projectId = match?.params.projectId;
   return (
-    <div className="flex min-h-screen">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-zinc-200 bg-zinc-100/60 p-3 dark:border-zinc-800 dark:bg-zinc-900/40">
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <aside className="flex shrink-0 flex-col border-b border-zinc-200 bg-zinc-100/60 p-3 md:w-60 md:border-r md:border-b-0 dark:border-zinc-800 dark:bg-zinc-900/40">
         <div className="mb-6 flex items-center gap-2 px-2 pt-1">
           <FlaskConical aria-hidden className="size-5" />
           <span className="font-semibold tracking-tight">QuantCompile</span>
@@ -91,7 +93,7 @@ export function Layout({ children }: { children?: ReactNode }) {
           Research software. Not investment advice.
         </p>
       </aside>
-      <main className="min-w-0 flex-1 px-8 py-6">{children ?? <Outlet />}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children ?? <Outlet />}</main>
     </div>
   );
 }

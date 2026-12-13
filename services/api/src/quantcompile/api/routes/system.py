@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from quantcompile import __version__
 from quantcompile.api import schemas
 from quantcompile.api.dependencies import WorkspaceDep
+from quantcompile.datasets.models import MAX_BARS, MAX_BYTES
 from quantcompile.persistence.database import current_revision
 
 router = APIRouter(tags=["system"])
@@ -28,6 +29,9 @@ def read_settings(workspace: WorkspaceDep) -> schemas.SystemSettings:
         schema_revision=current_revision(workspace.engine),
         telemetry="off",
         limits=schemas.Limits(
-            max_pdf_bytes=settings.max_pdf_bytes, max_pdf_pages=settings.max_pdf_pages
+            max_pdf_bytes=settings.max_pdf_bytes,
+            max_pdf_pages=settings.max_pdf_pages,
+            max_csv_bytes=MAX_BYTES,
+            max_csv_rows=MAX_BARS,
         ),
     )
