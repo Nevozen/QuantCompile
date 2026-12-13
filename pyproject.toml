@@ -20,7 +20,7 @@ dev = [
   "quantcompile-spikes",
 ]
 e2e = [
-  "playwright==1.59.0",
+  "playwright==1.65.2",
 ]
 
 [tool.uv]

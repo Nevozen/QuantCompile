@@ -73,7 +73,7 @@ CSS build). `pnpm licenses list` reproduces the list.
 ## Development, spike and shared transitive dependencies (locked in `uv.lock`)
 
 Playwright Python ([source](https://github.com/microsoft/playwright-python)) runs in
-the separate `e2e` test group. Its pinned headless Chromium revision 1217 is a separate
+the separate `e2e` test group. Its pinned headless Chromium revision 1255 is a separate
 test download, not a runtime dependency or a distributed browser. The harness uses
 the real UI and installed local packages instead of another mocked HTTP client.
 
@@ -82,8 +82,7 @@ the real UI and installed local packages instead of another mocked HTTP client.
 | ruff | 0.17.6 | MIT | dev group |
 | mypy | 2.4.1 | MIT | dev group |
 | pytest | 9.2.0 | MIT | dev group |
-| playwright | 1.59.0 | Apache-2.0, bundled driver LICENSE and NOTICE | e2e group |
-| pyee | 13.0.1 | MIT | playwright |
+| playwright | 1.65.2 | Apache-2.0, bundled driver LICENSE and NOTICE | e2e group; includes Ubuntu 26.04 support |
 | greenlet | 3.5.6 | MIT AND PSF-2.0 | playwright |
 | types-jsonschema | 4.26.0.20261006 | Apache-2.0 | dev group (type stubs) |
 | types-reportlab | 5.1.0.20261122 | Apache-2.0 | dev group (type stubs) |
