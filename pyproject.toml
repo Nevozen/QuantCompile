@@ -19,6 +19,9 @@ dev = [
   "quantcompile-fixtures",
   "quantcompile-spikes",
 ]
+e2e = [
+  "playwright==1.59.0",
+]
 
 [tool.uv]
 package = false

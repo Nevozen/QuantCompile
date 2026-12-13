@@ -8,7 +8,9 @@ code, independently executed deterministic backtests and transparent validation 
 
 ## Status
 
-**Phase 4: offline validation, package export and built-in replay available.**
+**Local web MVP (v0.1.0 candidate).** Run from source; no release tag or installer is implied.
+Start with the [installation guide and offline demo](docs/release.md). See
+[privacy and security](docs/privacy.md) before using non-public research.
 See [PLAN.md](PLAN.md) for milestones and acceptance gates and [AGENTS.md](AGENTS.md) for the
 contributor and coding-agent workflow.
 
@@ -64,6 +66,7 @@ does not guarantee that any strategy is profitable, and the MVP will not place r
 | `docs/adr/` | Architecture decision records |
 | `docs/upstream/` | Upstream reference register, technical evaluation and license inventory |
 | `fixtures/` | Deterministic synthetic fixtures (OHLCV data, a sample paper PDF and specification) and the `qc-fixtures` generator |
+| `tests/` | Installed-runtime provenance and offline browser acceptance checks |
 | `spikes/` | Phase 0 feasibility spike code and tests (evaluation code, not product code) |
 | `docs/spikes/` | Spike reports with exact commands and observed results |
 | `.github/workflows/` | Continuous integration |
@@ -216,6 +219,9 @@ pnpm typecheck
 pnpm test
 pnpm build
 ```
+
+The web jobs also install the runtime without development tools, check its notices and
+exercise both research workflows in Chromium. [Reproduce the release checks](docs/release.md#installed-app-gate).
 
 ## License
 

@@ -1,6 +1,6 @@
 # Third-party license inventory
 
-**Inventory date:** 2026-12-06. Licenses come from each package's published metadata (PyPI license
+**Inventory date:** 2026-12-13. Licenses come from each package's published metadata (PyPI license
 expression or classifiers) or the repository's license file at the pinned revision. "Distributed"
 means shipped inside a QuantCompile release artifact; nothing is distributed yet.
 
@@ -17,14 +17,17 @@ Policy: [ADR-0001](../adr/0001-mit-outbound-license.md). Upstream review records
 
 ## Bundled or adapted third-party code
 
-None. [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) lists notices once anything is bundled.
+No vendored upstream implementation. [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)
+lists production UI components and instructions for keeping the full generated notices.
 
 ## Application dependencies (locked in `uv.lock`, not yet distributed)
 
 Runtime dependencies of `services/api` (`quantcompile-api`) and `packages/contracts`
-(`quantcompile-contracts`). They will be shipped with a release, so their notices must be carried
-into `THIRD_PARTY_NOTICES.md` before the first distributed artifact. Packages already listed below
-under development and spike dependencies are now also application dependencies.
+(`quantcompile-contracts`). The [release check](../release.md#installed-app-gate)
+compares installed runtime packages against the locked CycloneDX graph, including
+transitive dependencies also listed in the development table. Windows includes
+`pywin32`; `httpx2-jsfetch` is for Emscripten only. These are user-installed packages,
+not permission to redistribute a complete Python runtime.
 
 | Package | Version | License | Pulled in by |
 |---|---|---|---|
@@ -46,7 +49,8 @@ under development and spike dependencies are now also application dependencies.
 
 ## Web UI dependencies (locked in `pnpm-lock.yaml`)
 
-Bundled into the built UI (`apps/web/dist`), so they will be distributed with a release:
+Production dependencies. See the generated notices for modules included after tree shaking;
+the stylesheet also includes a Tailwind CSS 4.3.5 (MIT) notice.
 
 | Package | Version | License |
 |---|---|---|
@@ -66,13 +70,21 @@ Their transitive packages are MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 
 Python-2.0 (argparse), MIT OR CC0-1.0 (type-fest) and MPL-2.0 (lightningcss, used unmodified by the
 CSS build). `pnpm licenses list` reproduces the list.
 
-## Development and spike dependencies (locked in `uv.lock`, not distributed)
+## Development, spike and shared transitive dependencies (locked in `uv.lock`)
+
+Playwright Python ([source](https://github.com/microsoft/playwright-python)) runs in
+the separate `e2e` test group. Its pinned headless Chromium revision 1217 is a separate
+test download, not a runtime dependency or a distributed browser. The harness uses
+the real UI and installed local packages instead of another mocked HTTP client.
 
 | Package | Version | License | Pulled in by |
 |---|---|---|---|
 | ruff | 0.17.6 | MIT | dev group |
 | mypy | 2.4.1 | MIT | dev group |
 | pytest | 9.2.0 | MIT | dev group |
+| playwright | 1.59.0 | Apache-2.0, bundled driver LICENSE and NOTICE | e2e group |
+| pyee | 13.0.1 | MIT | playwright |
+| greenlet | 3.5.6 | MIT AND PSF-2.0 | playwright |
 | types-jsonschema | 4.26.0.20261006 | Apache-2.0 | dev group (type stubs) |
 | types-reportlab | 5.1.0.20261122 | Apache-2.0 | dev group (type stubs) |
 | ast-serialize | 0.13.1 | MIT | mypy |
@@ -117,7 +129,7 @@ CSS build). `pnpm licenses list` reproduces the list.
 | pydantic-core | 2.50.5 | MIT | pydantic |
 | pyjwt | 2.15.1 | MIT | mcp |
 | python-multipart | 0.0.34 | Apache-2.0 | mcp |
-| pywin32 | 312 | PSF (PyPI classifier) | mcp (Windows only) |
+| pywin32 | 312 | PSF classifier; additional component licenses including LGPL-2.1 for adodbapi | mcp (Windows only); installed separately, not approved as a bundled wheel |
 | sse-starlette | 3.7.1 | BSD-3-Clause | mcp |
 | starlette | 1.10.0 | BSD-3-Clause | mcp |
 | truststore | 0.10.5 | MIT | httpx2 |

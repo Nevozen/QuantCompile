@@ -43,10 +43,27 @@ export function SettingsPage() {
             </dl>
           </Section>
           <Section title="Privacy">
-            <p className="text-sm">
-              Telemetry is {settings.data.telemetry}. Papers, specifications and other project data
-              stay in the data directory on this computer.
-            </p>
+            <div className="space-y-2 text-sm">
+              <p>
+                Telemetry is {settings.data.telemetry}. Local files are not encrypted by
+                QuantCompile. Protect your workspace, backups and private start-up link.
+              </p>
+              <p>
+                Pairing an external client shares only the resources you select, but its provider
+                may receive that material. Exported studies contain code, excerpts and derived
+                prices even when you omit the dataset.
+              </p>
+              {import.meta.env.PROD && (
+                <a
+                  href="/third-party-notices.txt"
+                  className="underline"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Third-party notices for this interface
+                </a>
+              )}
+            </div>
           </Section>
           <Section title="Strategy isolation">
             <div className="space-y-2 text-sm">

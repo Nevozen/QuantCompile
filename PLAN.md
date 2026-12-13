@@ -4,7 +4,7 @@
 >
 > A local-first, agent-agnostic quantitative research workspace that turns trading research into reproducible strategy implementations, independently executed backtests, and transparent validation reports.
 
-**Status:** Phase 4 offline gate met; release hardening next (2026-12-13)
+**Status:** Local web MVP candidate; publication requires separate approval (2026-12-13)
 
 **Development strategy:** Observe → Reuse or independently implement → Adapt → Upgrade.  
 **Target release:** v0.1.0 (MVP)  
@@ -679,12 +679,18 @@ Only the installed example can be replayed automatically. This is not a claim of
 
 ### Phase 5 — MVP release hardening (v0.1.0)
 
-- [ ] Complete end-to-end tests and security review; fix critical/high findings.
-- [ ] Document Windows setup, Linux/macOS support status, troubleshooting and provider limitations.
-- [ ] Add migration/recovery tests, license notices and privacy documentation.
+- [x] Complete end-to-end tests and security review; fix critical/high findings.
+- [x] Document Windows setup, Linux/macOS support status, troubleshooting and provider limitations.
+- [x] Add migration/recovery tests, license notices and privacy documentation.
 - [ ] Publish a tagged release with changelog and local setup instructions.
 
 **Gate:** all mandatory MVP criteria pass, CI is green, release artifacts contain no secrets, and a new user can follow documented steps without developer intervention. Desktop packaging is not a blocker for the local-web MVP.
+
+**Evidence:** [installed-app gate](docs/release.md#installed-app-gate), [security and
+privacy review](docs/privacy.md), [recovery](docs/recovery.md), [notices](THIRD_PARTY_NOTICES.md)
+and [unreleased changelog](CHANGELOG.md). The gate covers source installation and the built
+web UI, not a bundled interpreter. Recheck CI and the artifact inventory at the exact revision
+before publication. A passing candidate is not a release tag.
 
 ### Phase 6 — Desktop distribution (v0.2.x)
 
@@ -726,19 +732,21 @@ CI must not require live provider credentials, real brokerage accounts or paid m
 
 ### 11.1 Mandatory release acceptance checklist
 
-- [ ] Every adopted upstream component has a pinned revision, documented license obligations, provenance, notices, compatibility tests and an independent-engine boundary.
-- [ ] Original PDF and derived evidence remain traceable by page and hash.
-- [ ] Unspecified or unsupported strategy requirements block approval or are explicitly resolved.
-- [ ] AI artifacts are drafts until reviewed; manual mode remains usable.
-- [ ] Actual backtest numbers originate solely from trusted engine computation.
-- [ ] Engine matches independent golden fixtures for entry/exit timing, cash, fees and slippage.
-- [ ] Identical approved inputs reproduce equivalent outputs within documented tolerance.
-- [ ] Holdout results, cost sensitivity and leakage diagnostics show honest status and caveats.
-- [ ] Cancelled/failed/interrupted jobs do not expose incomplete results as successful.
-- [ ] Code isolation and project authorization tests pass; no silent unsafe fallback.
-- [ ] Report includes dataset provenance, exact inputs, dependency versions and limitations.
-- [ ] Clean setup and offline demo are documented and tested.
-- [ ] No API keys, proprietary data or session credentials enter Git or exported packages.
+For the local web candidate and its synthetic fixtures, not a clearance of user-supplied content:
+
+- [x] Every adopted upstream component has a pinned revision, documented license obligations, provenance, notices, compatibility tests and an independent-engine boundary.
+- [x] Original PDF and derived evidence remain traceable by page and hash.
+- [x] Unspecified or unsupported strategy requirements block approval or are explicitly resolved.
+- [x] AI artifacts are drafts until reviewed; manual mode remains usable.
+- [x] Actual backtest numbers originate solely from trusted engine computation.
+- [x] Engine matches independent golden fixtures for entry/exit timing, cash, fees and slippage.
+- [x] Identical approved inputs reproduce equivalent outputs within documented tolerance.
+- [x] Holdout results, cost sensitivity and leakage diagnostics show honest status and caveats.
+- [x] Cancelled/failed/interrupted jobs do not expose incomplete results as successful.
+- [x] Code isolation and project authorization tests pass; no silent unsafe fallback.
+- [x] Report includes dataset provenance, exact inputs, dependency versions and limitations.
+- [x] Clean setup and offline demo are documented and tested.
+- [x] No API keys, proprietary data or session credentials enter Git or exported packages.
 
 ---
 
