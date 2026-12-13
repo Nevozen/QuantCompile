@@ -11,7 +11,7 @@ import {
   useQueueRun,
 } from "../api/runs";
 import { useStrategies, useStrategyEnvironment } from "../api/strategies";
-import { formatDateTime } from "../lib/format";
+import { formatDateTime, utcBar } from "../lib/format";
 import { ApprovalDialog } from "./ApprovalDialog";
 import { experimentInput, ExperimentSetup, ProtocolSummary } from "./ExperimentSetup";
 import { EmptyState, ErrorState, LoadingState } from "./states";
@@ -31,6 +31,13 @@ export function InputSummary({ plan }: { plan: RunPlan }) {
       <p>
         {plan.start} to {plan.end} (inclusive). Warm-up: {policy.warmup_bars} bars.
       </p>
+      {plan.observed_bars != null && (
+        <p>
+          {plan.observed_bars.toLocaleString()} observed bars.{" "}
+          {plan.observed_bars > 100000 &&
+            "Results stay local. Research ZIPs require a window of up to 100,000 bars."}
+        </p>
+      )}
       <p>
         {policy.initial_cash} cash / fraction {policy.position_fraction} / fees {policy.fee_bps} bps
         / slippage {policy.slippage_bps} bps / annual risk-free fraction {policy.risk_free_rate}.
@@ -58,10 +65,6 @@ export function InputSummary({ plan }: { plan: RunPlan }) {
       )}
     </div>
   );
-}
-
-function utc(value: string) {
-  return value ? new Date(`${value}Z`).toISOString() : null;
 }
 
 function WindowInputs({
@@ -160,6 +163,7 @@ export function RunSetup({
   const target = dataset || data[0]?.id || "";
   const detail = useDataset(project, target);
   const report = detail.data?.report;
+  const fraction = report?.first_timestamp.match(/\.\d+/)?.[0] ?? "";
   const option = choices.find((choice) => choice.code.id === chosen);
   const needsDocker = option?.code.runtime === "docker";
   const error = strategies.error || specs.error || datasets.error;
@@ -170,18 +174,19 @@ export function RunSetup({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const read = (key: string) => String(form.get(key) ?? "").trim();
+    const endpoint = (value: string) => (value ? utcBar(value, fraction) : null);
     const request: RunRequest = {
       dataset_id: target,
       strategy_id: chosen,
-      start: utc(read("start")),
-      end: utc(read("end")),
+      start: endpoint(read("start")),
+      end: endpoint(read("end")),
       initial_cash: read("initial_cash"),
       position_fraction: read("position_fraction") || null,
       fee_bps: read("fee_bps") || null,
       slippage_bps: read("slippage_bps") || null,
       risk_free_rate: read("risk_free_rate"),
       missing_bar_policy: read("gaps") === "stop" ? "stop" : "warn",
-      experiment: experimentInput(form),
+      experiment: experimentInput(form, fraction),
     };
     setReject(false);
     preview.mutate(request, { onSuccess: () => setReviewing(true) });
@@ -242,9 +247,12 @@ export function RunSetup({
             {report.rows.toLocaleString()} bars from {report.first_timestamp} to{" "}
             {report.last_timestamp} / {report.missing_bars} missing.{" "}
             {report.rows > 100000
-              ? "Choose at most 100,000 bars."
+              ? needsDocker
+                ? "Choose up to 100,000 bars for custom code."
+                : "Leave dates empty to stream the full history with the example SMA. Choose up to 100,000 bars for a holdout or a research ZIP."
               : "Leave dates empty for all bars."}{" "}
             Use exact bar opens including warm-up.
+            {fraction && ` The dataset's ${fraction}s offset is applied to all entered times.`}
           </p>
         )}
         <WindowInputs

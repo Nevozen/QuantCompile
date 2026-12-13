@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from io import StringIO
 from pathlib import Path
@@ -43,6 +43,30 @@ def test_fixture_has_stable_parquet_bytes(options: DatasetImport, tmp_path: Path
     header, *rows = data.splitlines()
     normalize(StringIO("\n".join([header, *reversed(rows)])), options, output)
     assert hashlib.sha256(output.read_bytes()).hexdigest() == digest
+
+
+def test_plain_and_quoted_utc_imports_preserve_identical_bytes_and_diagnostics(
+    options: DatasetImport, tmp_path: Path
+) -> None:
+    options.timeframe = "1m"
+    start = datetime(2024, 1, 1, tzinfo=UTC)
+    header = "close,volume,timestamp,high,low,open\n"
+    rows = [
+        f"1.000000000000000001,4577667000.00,{start + timedelta(minutes=i):%Y-%m-%dT%H:%M:%SZ},"
+        "2,0.50,1.0\n"
+        for i in range(2001)
+        if i != 900
+    ]
+    data = header + "".join(rows)
+    plain, quoted = tmp_path / "plain", tmp_path / "quoted"
+    report = normalize(StringIO(data), options, plain)
+    reference = normalize(StringIO(data.replace("close,", '"close",')), options, quoted)
+    assert report == reference
+    assert report.missing_bars == 1
+    assert plain.read_bytes() == quoted.read_bytes()
+    with pytest.raises(InvalidRequestError, match="Line 2001") as error:
+        normalize(StringIO(data[:-1] + "e2"), options, plain)
+    assert error.value.code == "invalid_number"
 
 
 def test_map_sort_convert_and_report_without_filling(

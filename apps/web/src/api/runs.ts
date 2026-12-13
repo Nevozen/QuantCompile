@@ -10,21 +10,30 @@ export type Scenario = Schemas["Outcome"]["scenario"];
 export const runsPath = (project: string) => `/projects/${encodeURIComponent(project)}/runs`;
 const active = (job: Job) => job.state === "queued" || job.state === "running";
 
-export function useRuns(project: string, offset = 0) {
+export function useRuns(project: string, offset = 0, watching?: string) {
   return useQuery({
     queryKey: ["runs", project, offset],
     queryFn: ({ signal }) =>
       apiRequest<Schemas["Backtests"]>(runsPath(project), { query: { offset }, signal }),
     refetchInterval: (query) =>
-      query.state.data?.items.some(({ job }) => active(job)) ? 1000 : false,
+      query.state.data?.items.some(({ job }) => active(job) && job.id !== watching) ? 1000 : false,
   });
 }
 
 export function useRun(project: string, id: string) {
+  const client = useQueryClient();
+  const key = ["run", project, id];
   return useQuery({
-    queryKey: ["run", project, id],
-    queryFn: ({ signal }) =>
-      apiRequest<Run>(`${runsPath(project)}/${encodeURIComponent(id)}`, { signal }),
+    queryKey: key,
+    queryFn: async ({ signal }) => {
+      const current = client.getQueryData<Run>(key);
+      // The reviewed plan is immutable. Poll just the job until a manifest can exist.
+      if (current && active(current.job)) {
+        const job = await apiRequest<Job>(`/jobs/${encodeURIComponent(id)}`, { signal });
+        if (active(job)) return { ...current, job };
+      }
+      return apiRequest<Run>(`${runsPath(project)}/${encodeURIComponent(id)}`, { signal });
+    },
     enabled: !!id,
     refetchInterval: ({ state }) => (state.data && active(state.data.job) ? 700 : false),
   });
@@ -42,20 +51,54 @@ export function useValidation(project: string, id: string) {
   });
 }
 
-export function useResults(project: string, id: string, scenario?: Scenario) {
+export function useResults(project: string, id: string, scenario?: Scenario, indexed = false) {
+  const resource = scenario ? `validation/${scenario}` : indexed ? "overview" : "results";
   return useQuery({
-    queryKey: ["results", project, id, scenario],
+    queryKey: ["results", project, id, resource],
     queryFn: ({ signal }) =>
-      apiRequest<Schemas["Results"]>(
-        `${runsPath(project)}/${encodeURIComponent(id)}/${scenario ? `validation/${scenario}` : "results"}`,
-        {
-          signal,
-        },
+      apiRequest<Schemas["Results"] | Schemas["Overview"]>(
+        `${runsPath(project)}/${encodeURIComponent(id)}/${resource}`,
+        { signal },
       ),
     enabled: !!id,
     staleTime: Infinity,
     gcTime: 0,
     structuralSharing: false,
+  });
+}
+
+export function useRunPoint(project: string, id: string, bar: number | null) {
+  return useQuery({
+    queryKey: ["point", project, id, bar],
+    queryFn: ({ signal }) =>
+      apiRequest<Schemas["PointPair"]>(
+        `${runsPath(project)}/${encodeURIComponent(id)}/points/${bar}`,
+        { signal },
+      ),
+    enabled: bar !== null,
+    gcTime: 0,
+    staleTime: Infinity,
+  });
+}
+
+export function useLedger(
+  project: string,
+  id: string,
+  side: "strategy" | "benchmark",
+  table: Schemas["Ledger"],
+  offset: number,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["ledger", project, id, side, table, offset],
+    queryFn: ({ signal }) =>
+      apiRequest<Schemas["LogPage"]>(`${runsPath(project)}/${encodeURIComponent(id)}/ledger`, {
+        query: { side, table, offset },
+        signal,
+      }),
+    enabled,
+    gcTime: 0,
+    staleTime: Infinity,
   });
 }
 

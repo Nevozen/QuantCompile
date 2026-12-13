@@ -30,7 +30,7 @@ the evidence behind it and its consequences.
 | [0011](0011-analysis-contract-and-revisions.md) | Paper analysis contract, immutable revisions and hash-bound approval | Accepted |
 | [0012](0012-normalized-parquet.md) | Normalized OHLCV Parquet v1 | Accepted |
 | [0013](0013-strategy-versions.md) | Strategy versions and the signals-only worker | Accepted |
-| [0014](0014-reviewed-backtests.md) | Reviewed backtests and immutable results | Accepted |
+| [0014](0014-reviewed-backtests.md) | Reviewed backtests and immutable results | Accepted; large-run storage superseded by [0022](0022-indexed-results.md) |
 | [0015](0015-agent-proposals.md) | Supervised sessions and review-only proposals | Accepted |
 | [0016](0016-scoped-external-clients.md) | Time-limited external tools, not embedded accounts | Accepted |
 | [0017](0017-chronological-trials.md) | Freeze chronological trials and record exposure | Accepted |
@@ -38,3 +38,4 @@ the evidence behind it and its consequences.
 | [0019](0019-workspace-ownership.md) | Exclusive ownership and recovery before serving a workspace | Accepted |
 | [0020](0020-web-only.md) | Local web application as the only distribution target | Accepted |
 | [0021](0021-parquet-import.md) | Bounded Parquet import and verified windows | Accepted |
+| [0022](0022-indexed-results.md) | Streamed SMA accounting and indexed results | Accepted |

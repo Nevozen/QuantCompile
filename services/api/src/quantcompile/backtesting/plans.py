@@ -61,6 +61,7 @@ class RunPlan(Frozen):
     report_sha256: str
     start: AwareDatetime
     end: AwareDatetime
+    observed_bars: int | None = Field(default=None, exclude_if=lambda value: value is None)
     execution: Execution
     overrides: list[str]
     signal_time: str = "bar_close"
@@ -110,6 +111,11 @@ class RunApproval(Frozen):
     decision: Literal["approved", "rejected"] = "approved"
 
 
+class ResultStorage(Frozen):
+    index_sha256: str
+    data_sha256: str
+
+
 class RunManifest(Frozen):
     run_id: str
     approved_by: str
@@ -120,6 +126,7 @@ class RunManifest(Frozen):
     bars: int
     versions: dict[str, str]
     validation: ValidationArtifacts | None = None
+    storage: ResultStorage | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 def window(request: RunRequest, first: datetime, last: datetime) -> tuple[datetime, datetime]:

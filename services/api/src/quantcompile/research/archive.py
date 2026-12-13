@@ -71,9 +71,10 @@ def pack(members: dict[str, bytes], manifest: RunManifest) -> bytes:
         "manifest.json": canonical_json(
             {
                 "format": FORMAT,
-                "run": manifest.model_copy(update={"approved_by": "withheld"}).model_dump(
-                    mode="json"
-                ),
+                # Local page indexes aren't package members. Bind the canonical result instead.
+                "run": manifest.model_copy(
+                    update={"approved_by": "withheld", "storage": None}
+                ).model_dump(mode="json"),
                 "files": {name: digest(data) for name, data in members.items()},
             }
         ),

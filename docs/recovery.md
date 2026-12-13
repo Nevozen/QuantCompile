@@ -23,6 +23,11 @@ Find **Settings / Storage**. The application uses one local directory containing
    Open a project, a paper, a specification and a completed run before switching
    to that copy. Migrations happen automatically. Do not downgrade a migrated copy.
 
+Revision `0007` adds a source lookup index and marks support for [indexed
+results](adr/0022-indexed-results.md). Older servers cannot recognize both result
+files during startup cleanup. Never change the version stamp to make them open an
+upgraded workspace. Use the matching backup to go back.
+
 ## Recover
 
 | Symptom | Action |

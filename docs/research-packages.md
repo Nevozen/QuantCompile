@@ -7,6 +7,11 @@ research package**. The download describes one attempt; compare the attempt regi
 before drawing conclusions. A cancellation or failed attempt has no published result
 and cannot be exported as a success.
 
+For a long history, use **Review for another run** to choose a window of at most
+100,000 observed bars, including warm-up. This creates a separately reviewed attempt,
+not a slice of an existing portfolio: starting capital, indicators and positions reset.
+Prior exposure to the same dates still counts. Larger attempts remain inspectable locally.
+
 The default ZIP omits the dataset and original paper. **It is not anonymous.** Source,
 specification, page references and short quotes, assumptions, comparison notes, hashes,
 license and source metadata, IDs, timestamps, portfolios and trades are included.
@@ -51,8 +56,9 @@ will not run that code, even if the package says it was previously approved.
 
 ## Layout and interpretation
 
-- `manifest.json`: run bindings, artifact hashes and per-member checksums. The ZIP may
-  differ for a new attempt because its review ID, run ID and timestamps differ.
+- `manifest.json`: run bindings, canonical result digest and per-member checksums, not
+  local storage indexes. The ZIP may differ for a new attempt because its review ID,
+  run ID and timestamps differ.
 - `report.md`: inputs and caveats, full performance, separate test scenarios and paper
   comparison. `README.md` and `LICENSE.txt` cover use and the QuantCompile example.
 - `specification.json`, `strategy.py`, `run-config.json`: reviewed specification with

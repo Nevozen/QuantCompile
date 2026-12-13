@@ -1,6 +1,6 @@
 # ADR-0014: Reviewed backtests and immutable results
 
-- Status: accepted
+- Status: accepted; large-run storage and browser reads superseded by [ADR-0022](0022-indexed-results.md)
 - Date: 2026-12-13
 - Deciders: Devin (AI coding agent) under AGENTS.md
 - Evidence: QC-010, ADR-0004, ADR-0009, ADR-0013, `test_phase2_gate.py`

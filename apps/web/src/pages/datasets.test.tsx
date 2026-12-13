@@ -113,7 +113,13 @@ it("keeps the mapping after a rejection and shows the imported version and gaps"
   expect(screen.getByText(detail.version.parquet_sha256)).toBeInTheDocument();
   const post = vi.mocked(fetch).mock.calls.findLast(([, init]) => init?.method === "POST");
   const form = post?.[1]?.body as FormData;
-  expect(JSON.parse(String(form.get("declaration")))).toEqual(declaration);
+  expect(JSON.parse(String(form.get("declaration")))).toEqual({
+    ...declaration,
+    source_format: "csv",
+  });
+  expect(
+    vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/datasets/version1")),
+  ).toBe(false);
   expect((form.get("file") as File).name).toBe("prices.csv");
 });
 

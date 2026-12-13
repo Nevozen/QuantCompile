@@ -74,6 +74,51 @@ function specification(rev: SpecificationRevision): Specification {
 }
 
 describe("specification editor", () => {
+  it("adapts a market in the editor without saving, approving or replacing the paper", async () => {
+    const user = userEvent.setup();
+    const saved = revision({
+      status: "approved",
+      content: {
+        research_mode: "replication",
+        market: { symbols: ["OLD"], evidence: ["market_quote"] },
+        source: { paper_id: "pa1" },
+        approval: { status: "approved" },
+      },
+    });
+    const calls = mockApi({
+      "GET /api/v1/projects/p1": () => json(project),
+      "GET /api/v1/specifications/s1": () => json(specification(saved)),
+      "GET /api/v1/specifications/s1/revisions/1": () => json(saved),
+      "GET /api/v1/projects/p1/datasets": () =>
+        json({
+          items: [{ id: "d1", declaration: { symbol: "TEST", venue: "spot", timeframe: "1m" } }],
+        }),
+      "POST /api/v1/specifications/validate": () => json({ issues: [], approval_blockers: [] }),
+    });
+    renderApp("/projects/p1/specifications/s1");
+    await user.click(await screen.findByRole("button", { name: "Adapt to a dataset" }));
+    await user.selectOptions(await screen.findByLabelText("Dataset version"), "d1");
+    await user.selectOptions(screen.getByLabelText("Asset class"), "crypto_spot");
+    await user.click(screen.getByRole("button", { name: "Apply to draft" }));
+    const editor = screen.getByLabelText<HTMLTextAreaElement>("Specification JSON");
+    expect(JSON.parse(editor.value)).toEqual({
+      research_mode: "adaptation",
+      source: { paper_id: "pa1" },
+      market: {
+        asset_class: "crypto_spot",
+        symbols: ["TEST"],
+        venue: "spot",
+        timeframe: "1m",
+        evidence: ["market_quote"],
+      },
+      approval: { status: "draft" },
+    });
+    expect(screen.getByRole("button", { name: "Save as revision 2" })).toBeEnabled();
+    expect(calls.filter((r) => r.method === "POST" && !r.url.endsWith("/validate"))).toHaveLength(
+      0,
+    );
+  });
+
   it("validates edits, saves a new revision and approves the exact hash", async () => {
     const user = userEvent.setup();
     let current = revision({

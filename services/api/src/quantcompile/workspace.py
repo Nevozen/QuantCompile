@@ -5,13 +5,14 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping
 from contextlib import ExitStack
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from quantcompile.config import Settings
+from quantcompile.datasets.models import RecentWindow
 from quantcompile.errors import ConflictError
 from quantcompile.jobs.manager import Handler, JobManager
 from quantcompile.persistence.database import (
@@ -34,6 +35,7 @@ class Workspace:
     artifacts: ArtifactStore
     jobs: JobManager
     _resources: ExitStack
+    recent_window: RecentWindow | None = field(default=None, repr=False)
 
     @classmethod
     def open(cls, settings: Settings, handlers: Mapping[str, Handler] | None = None) -> Workspace:
@@ -74,3 +76,4 @@ class Workspace:
 
     def close(self) -> None:
         self._resources.close()
+        self.recent_window = None

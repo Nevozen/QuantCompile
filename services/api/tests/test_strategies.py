@@ -76,6 +76,19 @@ def _sample() -> list[Bar]:
         ]
 
 
+@pytest.mark.parametrize("size", [7, 50, 63, 128])
+def test_streaming_preserves_sma_crossings_and_warmup(size: int) -> None:
+    bars = _sample()
+    spec = {**SPEC, "warmup_bars": 81}
+    stop = threading.Event()
+    expected = signals.generate(signals.SMA_SOURCE, bars, spec, stop)
+    actual = [flag for _, flags in signals.sma_batches(bars, spec, size, stop) for flag in flags]
+    assert actual == expected
+    stop.set()
+    with pytest.raises(JobCancelledError):
+        next(signals.sma_batches(bars, spec, size, stop))
+
+
 def test_builtin_is_offline_but_any_edit_needs_local_docker(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -6,6 +6,7 @@ import hashlib
 import tempfile
 import threading
 from collections.abc import Sequence
+from importlib.metadata import version as package_version
 from pathlib import Path
 from typing import BinaryIO
 
@@ -58,7 +59,7 @@ def read_report(artifacts: ArtifactStore, version: DatasetVersion) -> DatasetRep
     return DatasetReport.model_validate_json(data)
 
 
-def _stage(stream: BinaryIO, target: Path, options: DatasetImport) -> DatasetImport:
+def _stage(stream: BinaryIO, target: Path, options: DatasetImport) -> tuple[DatasetImport, str]:
     prefix = stream.read(4)
     parquet = prefix == b"PAR1"
     if "source_format" in options.model_fields_set and parquet != (
@@ -66,6 +67,7 @@ def _stage(stream: BinaryIO, target: Path, options: DatasetImport) -> DatasetImp
     ):
         raise InvalidRequestError("invalid_format", "The file does not match its selected format.")
     limit = MAX_PARQUET_BYTES if parquet else MAX_BYTES
+    digest = hashlib.sha256(prefix)
     with target.open("xb") as output:
         output.write(prefix)
         size = len(prefix)
@@ -74,8 +76,41 @@ def _stage(stream: BinaryIO, target: Path, options: DatasetImport) -> DatasetImp
             if size > limit:
                 label = "Parquet file of at most 128 MiB" if parquet else "CSV of at most 10 MiB"
                 raise InvalidRequestError("too_large", f"Import a {label}.")
+            digest.update(chunk)
             output.write(chunk)
-    return options.model_copy(update={"source_format": "parquet"}) if parquet else options
+    if parquet:
+        options = options.model_copy(update={"source_format": "parquet"})
+    return options, digest.hexdigest()
+
+
+def _reuse(
+    workspace: Workspace, project_id: str, digest: str, options: DatasetImport
+) -> tuple[str, DatasetReport] | None:
+    """Only provenance can change without reinterpreting the bytes. Never share metadata."""
+    provenance = {"source", "license", "symbol", "venue"}
+    mapping = options.model_dump(exclude=provenance)
+    existing = (
+        select(DatasetVersion)
+        .where(DatasetVersion.project_id == project_id, DatasetVersion.csv_sha256 == digest)
+        .order_by(DatasetVersion.created_at.desc())
+    )
+    store = workspace.artifacts
+    with workspace.sessions() as session:
+        for previous in session.scalars(existing):
+            prior = DatasetImport.model_validate(previous.declaration)
+            if prior.model_dump(exclude=provenance) != mapping:
+                continue
+            report = read_report(store, previous)
+            if (
+                report.format_version != (2 if options.source_format == "parquet" else 1)
+                or report.writer != f"pyarrow {package_version('pyarrow')}"
+                or report.tzdata != package_version("tzdata")
+            ):
+                return None
+            if not store.verify(digest) or not store.verify(previous.parquet_sha256):
+                raise ConflictError("dataset_changed", "Stored dataset failed its integrity check.")
+            return previous.parquet_sha256, report
+    return None
 
 
 def _convert(directory: Path, options: DatasetImport) -> DatasetReport:
@@ -112,13 +147,20 @@ def import_dataset(
         with tempfile.TemporaryDirectory(dir=workspace.settings.scratch_dir) as name:
             directory = Path(name)
             raw = directory / "source"
-            options = _stage(stream, raw, options)
-            report = _convert(directory, options)
+            options, digest = _stage(stream, raw, options)
+            cached = _reuse(workspace, project_id, digest, options)
+            if cached:
+                normalized, report = cached
+            else:
+                report = _convert(directory, options)
+                if store.put_staged(raw, MAX_PARQUET_BYTES).sha256 != digest:
+                    raise ConflictError("dataset_changed", "The source changed during import.")
+                normalized = store.put_staged(directory / "bars.parquet", 320 * 1024**2).sha256
             version = DatasetVersion(
                 project_id=project_id,
                 declaration=options.model_dump(),
-                csv_sha256=store.put_staged(raw, MAX_PARQUET_BYTES).sha256,
-                parquet_sha256=store.put_staged(directory / "bars.parquet", 320 * 1024**2).sha256,
+                csv_sha256=digest,
+                parquet_sha256=normalized,
                 report_sha256=store.put_bytes(report.model_dump_json().encode()).sha256,
             )
         with workspace.sessions.begin() as session:

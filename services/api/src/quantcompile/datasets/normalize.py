@@ -11,21 +11,25 @@ from importlib.resources import files
 from itertools import pairwise
 from operator import itemgetter
 from pathlib import Path
-from typing import TextIO
+from typing import Any, TextIO
 from zoneinfo import ZoneInfo
 
 import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow.compute as pc  # type: ignore[import-untyped]
+import pyarrow.csv as pacsv  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
 from quantcompile.datasets.models import (
     INTERVALS,
     MAX_BARS,
+    MAX_BYTES,
     Bar,
     DatasetImport,
     DatasetReport,
     Gap,
     PreviewBar,
 )
+from quantcompile.datasets.parquet import STAMP, WIDE, ordered_gaps, validate_ohlcv
 from quantcompile.errors import InvalidRequestError
 
 _TIMESTAMP = re.compile(
@@ -50,6 +54,16 @@ def _timestamp(text: str, zone: ZoneInfo, shift: timedelta, line: int) -> dateti
         if not _TIMESTAMP.fullmatch(text):
             raise ValueError
         value = datetime.fromisoformat(text)
+        if zone.key == "UTC":
+            # UTC has no folds or gaps; an explicit offset must still agree.
+            if value.tzinfo is None:
+                value = value.replace(tzinfo=UTC)
+            elif value.tzinfo != UTC:
+                raise InvalidRequestError(
+                    "invalid_timestamp",
+                    f"Line {line}: offset does not match the declared time zone.",
+                )
+            return value - shift
         wall = value.replace(tzinfo=None)
         if value.tzinfo is None:
             value = wall.replace(tzinfo=zone)
@@ -130,44 +144,98 @@ def _gaps(bars: list[Bar], interval: timedelta) -> list[Gap]:
     return gaps
 
 
-def _write(bars: list[Bar], output: Path) -> None:
+def _table(bars: list[Bar]) -> Any:
     arrays = [
-        pa.array(
-            [bar[i] for bar in bars],
-            type=pa.timestamp("us", tz="UTC") if i == 0 else pa.decimal128(38, 18),
-        )
+        pa.array([bar[i] for bar in bars], type=STAMP if i == 0 else WIDE)
         for i in range(len(Bar._fields))
     ]
-    table = pa.Table.from_arrays(arrays, names=list(Bar._fields))
-    pq.write_table(
-        table, output, version="2.6", compression="NONE", use_dictionary=False, row_group_size=65536
-    )
+    return pa.Table.from_arrays(arrays, names=list(Bar._fields))
+
+
+def _ordered_utc(text: str, options: DatasetImport) -> tuple[Any, list[Bar], list[Gap]] | None:
+    """Fast path for plain six-column UTC exports; defer everything else to the CSV reader."""
+    names = [getattr(options.columns, key) for key in Bar._fields]
+    header = text[:1024].partition("\n")[0].removesuffix("\r").split(",")
+    if (
+        not 65536 <= len(text) <= MAX_BYTES
+        or len(header) != 6
+        or len(set(names)) != 6
+        or set(header) != set(names)
+        or '"' in text
+        or not text.isascii()
+        or text.count("\n") > MAX_BARS + 1
+    ):
+        return None
+    try:
+        raw = pacsv.read_csv(
+            pa.BufferReader(text.encode("ascii")),
+            read_options=pacsv.ReadOptions(use_threads=False, block_size=len(text) + 1),
+            parse_options=pacsv.ParseOptions(ignore_empty_lines=False),
+            convert_options=pacsv.ConvertOptions(
+                column_types=dict.fromkeys(names, pa.string()), include_columns=names
+            ),
+        )
+        if not 0 < raw.num_rows <= MAX_BARS:
+            return None
+        stamp, *fields = (column.combine_chunks() for column in raw.columns)
+        utc = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        if not pc.all(pc.match_substring_regex(stamp, utc)).as_py() or not all(
+            pc.all(pc.match_substring_regex(c, f"^{_DECIMAL.pattern}$")).as_py() for c in fields
+        ):
+            return None
+        times = stamp.cast(STAMP)
+        gaps: list[Gap] = []
+        interval = INTERVALS[options.timeframe] // timedelta(microseconds=1)
+        ordered_gaps(times.cast(pa.int64()), None, interval, gaps)
+        numbers = [column.cast(WIDE) for column in fields]
+        validate_ohlcv(numbers)
+        table = pa.Table.from_arrays([times, *numbers], names=list(Bar._fields))
+        preview = [
+            Bar(times[i].as_py(), *(Decimal(c[i].as_py()) for c in fields))
+            for i in range(min(5, raw.num_rows))
+        ]
+        return table, preview, gaps
+    except (pa.ArrowInvalid, InvalidRequestError, OverflowError):
+        # Preserve sorting, line numbers and the v1 error codes on the general path.
+        return None
 
 
 def normalize(stream: TextIO, options: DatasetImport, output: Path) -> DatasetReport:
     interval = INTERVALS[options.timeframe]
     shift = interval if options.timestamp_convention == "bar_close" else timedelta()
-    try:
-        bars = _read(stream, options, shift)
-    except (UnicodeDecodeError, csv.Error) as exc:
-        raise InvalidRequestError("invalid_csv", "Expected a comma-separated UTF-8 file.") from exc
-
     steps = ["Map CSV columns", "Convert timestamps to UTC"]
     if shift:
         steps.append(f"Subtract {options.timeframe} from bar closes")
-    if any(a.timestamp > b.timestamp for a, b in pairwise(bars)):
-        bars.sort(key=itemgetter(0))
-        steps.append("Sort by ascending timestamp")
-    gaps = _gaps(bars, interval)
-    _write(bars, output)
+    try:
+        ordered = None
+        if options.timezone == "UTC" and not shift and stream.seekable():
+            start = stream.tell()
+            ordered = _ordered_utc(stream.read(MAX_BYTES + 1), options)
+            if ordered is None:
+                stream.seek(start)
+        if ordered is not None:
+            table, preview, gaps = ordered
+        else:
+            bars = _read(stream, options, shift)
+            if any(a.timestamp > b.timestamp for a, b in pairwise(bars)):
+                bars.sort(key=itemgetter(0))
+                steps.append("Sort by ascending timestamp")
+            gaps = _gaps(bars, interval)
+            table, preview = _table(bars), bars[:5]
+    except (UnicodeDecodeError, csv.Error) as exc:
+        raise InvalidRequestError("invalid_csv", "Expected a comma-separated UTF-8 file.") from exc
+
+    pq.write_table(
+        table, output, version="2.6", compression="NONE", use_dictionary=False, row_group_size=65536
+    )
     return DatasetReport(
         format_version=1,
         writer=f"pyarrow {pa.__version__}",
         tzdata=version("tzdata"),
         transformations=steps,
-        rows=len(bars),
-        first_timestamp=bars[0].timestamp,
-        last_timestamp=bars[-1].timestamp,
+        rows=table.num_rows,
+        first_timestamp=preview[0].timestamp,
+        last_timestamp=table.column(0)[-1].as_py(),
         missing_bars=sum(gap.missing_bars for gap in gaps),
         gaps=gaps,
         preview=[
@@ -179,6 +247,6 @@ def normalize(stream: TextIO, options: DatasetImport, output: Path) -> DatasetRe
                 close=format(bar.close, "f"),
                 volume=format(bar.volume, "f"),
             )
-            for bar in bars[:5]
+            for bar in preview
         ],
     )

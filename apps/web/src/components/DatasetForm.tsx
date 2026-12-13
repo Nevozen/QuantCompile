@@ -37,7 +37,7 @@ export function DatasetForm({
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name)).trim();
     const declaration: Declaration = {
-      ...(parquet && { source_format: format }),
+      source_format: format,
       symbol: text("symbol"),
       venue: text("venue"),
       timezone: text("timezone"),

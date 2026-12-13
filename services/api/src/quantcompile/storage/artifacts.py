@@ -12,6 +12,7 @@ import os
 import re
 import tempfile
 from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Final
@@ -87,6 +88,17 @@ class ArtifactStore:
         if not self._stored(target):
             atomic_write(target, [data])
         return StoredArtifact(digest, len(data))
+
+    @contextmanager
+    def staging_path(self) -> Iterator[Path]:
+        """A private output file also recognized by startup cleanup after a hard stop."""
+        reject_links(self.root, self._blobs)
+        self._blobs.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            dir=self._blobs, prefix=TEMP_PREFIX, delete_on_close=False
+        ) as staged:
+            staged.close()
+            yield Path(staged.name)
 
     def put_staged(self, path: Path, max_bytes: int) -> StoredArtifact:
         """Publish a completed, private scratch file on the workspace filesystem."""

@@ -81,6 +81,33 @@ def test_reconciliation_keeps_only_referenced_datasets(settings: Settings) -> No
         assert not list(last.artifacts.digests())
 
 
+def test_reimport_verifies_artifacts_and_only_reuses_the_same_mapping(
+    client: TestClient, workspace: Workspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = _url(client)
+    files = {"file": (CSV.name, CSV.read_bytes())}
+    first = client.post(url, files=files, data={"declaration": json.dumps(DECLARATION)}).json()
+    shifted = {**DECLARATION, "timestamp_convention": "bar_close"}
+    other = client.post(url, files=files, data={"declaration": json.dumps(shifted)}).json()
+    assert other["report"]["first_timestamp"] != first["report"]["first_timestamp"]
+
+    def unexpected_conversion(*args: object) -> None:
+        pytest.fail("A provenance-only edit should not parse the same source again")
+
+    monkeypatch.setattr(datasets, "_convert", unexpected_conversion)
+    update = {"declaration": json.dumps({**DECLARATION, "license": "private"})}
+    revised = client.post(url, files=files, data=update).json()
+    assert revised["report"] == first["report"]
+    assert revised["version"]["declaration"]["license"] == "private"
+    assert revised["version"]["id"] != first["version"]["id"]
+    with workspace.artifacts.path(first["version"]["parquet_sha256"]).open("ab") as stored:
+        stored.write(b"damaged")
+    retry = client.post(url, files=files, data=update)
+    assert retry.status_code == 409
+    assert retry.json()["error"]["code"] == "dataset_changed"
+    assert len(client.get(url).json()["items"]) == 3
+
+
 def test_enforce_file_limit_and_required_metadata(client: TestClient) -> None:
     url = _url(client)
     rejected = client.post(

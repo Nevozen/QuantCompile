@@ -69,7 +69,7 @@ def _numbers(values: Any, compact: bool) -> Any:
         raise _WideDecimalsRequiredError from exc
 
 
-def _validate_ohlcv(columns: list[Any]) -> None:
+def validate_ohlcv(columns: list[Any]) -> None:
     opening, high, low, close, volume = columns
     if (
         pc.any(pc.less_equal(low, 0)).as_py()
@@ -83,7 +83,7 @@ def _validate_ohlcv(columns: list[Any]) -> None:
         raise InvalidRequestError("negative_volume", "Volume cannot be negative.")
 
 
-def _gaps(ticks: Any, previous: int | None, interval: int, gaps: list[Gap]) -> None:
+def ordered_gaps(ticks: Any, previous: int | None, interval: int, gaps: list[Gap]) -> None:
     def check(before: int, after: int) -> None:
         if before == after:
             raise InvalidRequestError("duplicate_timestamp", "Duplicate Parquet timestamp.")
@@ -151,10 +151,10 @@ def _convert(
             ticks = batch.column(names[0]).cast(STAMP).cast(pa.int64())
             if shift:
                 ticks = pc.subtract_checked(ticks, interval)
-            _gaps(ticks, last, interval, gaps)
+            ordered_gaps(ticks, last, interval, gaps)
             last = ticks[-1].as_py()
             numbers = [_numbers(batch.column(name), compact) for name in names[1:]]
-            _validate_ohlcv(numbers)
+            validate_ohlcv(numbers)
             normalized = pa.RecordBatch.from_arrays([ticks.cast(STAMP), *numbers], schema=schema)
             writer.write_batch(normalized)
             for row in normalized.slice(0, max(0, 5 - len(preview))).to_pylist():

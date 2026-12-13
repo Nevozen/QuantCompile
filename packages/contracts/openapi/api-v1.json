@@ -1617,6 +1617,14 @@
         "title": "Job",
         "type": "object"
       },
+      "Ledger": {
+        "enum": [
+          "fills",
+          "trades",
+          "warnings"
+        ],
+        "type": "string"
+      },
       "Limits": {
         "properties": {
           "max_csv_bytes": {
@@ -1653,6 +1661,45 @@
           "max_parquet_rows"
         ],
         "title": "Limits",
+        "type": "object"
+      },
+      "LogPage": {
+        "properties": {
+          "fills": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Fill"
+            },
+            "title": "Fills",
+            "type": "array"
+          },
+          "timestamps": {
+            "additionalProperties": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "default": {},
+            "title": "Timestamps",
+            "type": "object"
+          },
+          "trades": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "title": "Trades",
+            "type": "array"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "title": "LogPage",
         "type": "object"
       },
       "Metric": {
@@ -1786,6 +1833,48 @@
           "results_sha256"
         ],
         "title": "Outcome",
+        "type": "object"
+      },
+      "Overview": {
+        "properties": {
+          "bars": {
+            "title": "Bars",
+            "type": "integer"
+          },
+          "benchmark": {
+            "$ref": "#/components/schemas/PortfolioView"
+          },
+          "excess_total_return": {
+            "title": "Excess Total Return",
+            "type": "string"
+          },
+          "first_fills": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LogPage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/PortfolioView"
+          }
+        },
+        "required": [
+          "bars",
+          "start",
+          "strategy",
+          "benchmark",
+          "excess_total_return"
+        ],
+        "title": "Overview",
         "type": "object"
       },
       "Page": {
@@ -2364,6 +2453,27 @@
         "title": "Point",
         "type": "object"
       },
+      "PointPair": {
+        "properties": {
+          "bar": {
+            "title": "Bar",
+            "type": "integer"
+          },
+          "benchmark": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/Point"
+          }
+        },
+        "required": [
+          "bar",
+          "strategy",
+          "benchmark"
+        ],
+        "title": "PointPair",
+        "type": "object"
+      },
       "Portfolio": {
         "properties": {
           "fills": {
@@ -2410,6 +2520,81 @@
           "metrics"
         ],
         "title": "Portfolio",
+        "type": "object"
+      },
+      "PortfolioView": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Ledger"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "drawdown": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Drawdown",
+            "type": "array"
+          },
+          "equity": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Equity",
+            "type": "array"
+          },
+          "final": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "warning_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warning Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "metrics",
+          "final",
+          "counts",
+          "warning_codes",
+          "equity",
+          "drawdown"
+        ],
+        "title": "PortfolioView",
         "type": "object"
       },
       "PreviewBar": {
@@ -2649,6 +2834,25 @@
         "title": "Protocol",
         "type": "object"
       },
+      "ResultStorage": {
+        "additionalProperties": false,
+        "properties": {
+          "data_sha256": {
+            "title": "Data Sha256",
+            "type": "string"
+          },
+          "index_sha256": {
+            "title": "Index Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index_sha256",
+          "data_sha256"
+        ],
+        "title": "ResultStorage",
+        "type": "object"
+      },
       "Results": {
         "properties": {
           "benchmark": {
@@ -2771,6 +2975,16 @@
             "title": "Run Id",
             "type": "string"
           },
+          "storage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultStorage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "validation": {
             "anyOf": [
               {
@@ -2854,6 +3068,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "observed_bars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Bars"
           },
           "overrides": {
             "items": {
@@ -7991,6 +8216,356 @@
           }
         },
         "summary": "Export Research Package",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/runs/{run_id}/ledger": {
+      "get": {
+        "operationId": "read_log_api_v1_projects__project_id__runs__run_id__ledger_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "side",
+            "required": true,
+            "schema": {
+              "enum": [
+                "strategy",
+                "benchmark"
+              ],
+              "title": "Side",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "table",
+            "required": true,
+            "schema": {
+              "enum": [
+                "fills",
+                "trades",
+                "warnings"
+              ],
+              "title": "Table",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Read Log",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/runs/{run_id}/overview": {
+      "get": {
+        "operationId": "read_overview_api_v1_projects__project_id__runs__run_id__overview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Read Overview",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/runs/{run_id}/points/{bar}": {
+      "get": {
+        "operationId": "read_point_api_v1_projects__project_id__runs__run_id__points__bar__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bar",
+            "required": true,
+            "schema": {
+              "title": "Bar",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointPair"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Read Point",
         "tags": [
           "backtests"
         ]

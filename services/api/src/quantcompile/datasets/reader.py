@@ -14,7 +14,7 @@ import pyarrow as pa  # type: ignore[import-untyped]
 import pyarrow.compute as pc  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
-from quantcompile.datasets.models import MAX_BARS, MAX_PARQUET_BARS, Bar
+from quantcompile.datasets.models import MAX_BARS, MAX_PARQUET_BARS, Bar, Mark
 from quantcompile.datasets.parquet import COMPACT, STAMP, WIDE
 from quantcompile.errors import InvalidRequestError
 
@@ -50,7 +50,7 @@ def _verified(data: bytes | Path, sha256: str) -> Iterator[Any]:
 
 
 def _batches(
-    parquet: Any, start: datetime | None, end: datetime | None, *, time_only: bool = False
+    parquet: Any, start: datetime | None, end: datetime | None, columns: list[str]
 ) -> Iterator[Any]:
     lo = (start - _EPOCH) // _US if start else None
     hi = (end - _EPOCH) // _US if end else None
@@ -64,26 +64,31 @@ def _batches(
         ):
             continue
         groups.append(i)
+    # Read up to one v1 row group per native call. Slice before constructing Python
+    # objects so even a full-history query only expands a small batch at a time.
     for batch in parquet.iter_batches(
-        batch_size=16_384,
+        batch_size=65_536,
         row_groups=groups,
-        columns=["timestamp"] if time_only else None,
+        columns=columns,
         use_threads=False,
     ):
         if any(column.null_count for column in batch.columns):
             raise InvalidRequestError("invalid_parquet", "Unexpected null in OHLCV data.")
         ticks = batch.column(0).cast(pa.int64())
-        first = pc.sum(pc.less(ticks, lo)).as_py() if lo is not None else 0
-        stop = pc.sum(pc.less_equal(ticks, hi)).as_py() if hi is not None else len(ticks)
-        if stop > first:
-            yield batch.slice(first, stop - first)
+        first, stop = 0, len(ticks)
+        if lo is not None and lo > ticks[0].as_py():
+            first = pc.sum(pc.less(ticks, lo)).as_py()
+        if hi is not None and hi < ticks[-1].as_py():
+            stop = pc.sum(pc.less_equal(ticks, hi)).as_py()
+        for offset in range(first, stop, 16_384):
+            yield batch.slice(offset, min(16_384, stop - offset))
 
 
-def iter_bars(
-    data: bytes | Path, sha256: str, start: datetime | None = None, end: datetime | None = None
-) -> Iterator[Bar]:
+def iter_bars[T: (Bar, Mark)](
+    data: bytes | Path, sha256: str, start: datetime | None, end: datetime | None, row: type[T]
+) -> Iterator[T]:
     with _verified(data, sha256) as parquet:
-        for batch in _batches(parquet, start, end):
+        for batch in _batches(parquet, start, end, list(row._fields)):
             ticks = batch.column(0).cast(pa.int64()).to_pylist()
             times = (_EPOCH + tick * _US for tick in ticks)
             # Normalize compact storage to the same scale as v1, including trailing
@@ -92,14 +97,14 @@ def iter_bars(
                 map(Decimal, col.cast(WIDE).cast(pa.string()).to_pylist())
                 for col in batch.columns[1:]
             ]
-            yield from map(Bar, times, *values)
+            yield from map(row, times, *values)
 
 
 def read_bars(
     data: bytes | Path, sha256: str, start: datetime | None = None, end: datetime | None = None
 ) -> list[Bar]:
     bars: list[Bar] = []
-    for bar in iter_bars(data, sha256, start, end):
+    for bar in iter_bars(data, sha256, start, end, Bar):
         if len(bars) >= MAX_BARS:
             raise InvalidRequestError(
                 "window_too_large", "Choose a window of at most 100,000 bars."
@@ -120,7 +125,7 @@ def read_timeline(
     """Freeze an exact holdout without materializing a single price or volume."""
     with _verified(data, sha256) as parquet:
         times = pa.chunked_array(
-            [b.column(0) for b in _batches(parquet, start, end, time_only=True)], type=STAMP
+            [b.column(0) for b in _batches(parquet, start, end, ["timestamp"])], type=STAMP
         )
         if not len(times) or times[0].as_py() != start or times[-1].as_py() != end:
             raise InvalidRequestError(

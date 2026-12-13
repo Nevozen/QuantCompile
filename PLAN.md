@@ -222,7 +222,7 @@ The engine validates aligned indices, boolean signal types, absence of invalid v
 Map CSV or Parquet inputs to `timestamp, open, high, low, close, volume`.
 
 - Ask user to map columns and declare symbol, venue, timeframe, timezone and timestamp convention (bar open or close).
-- Normalize timestamps to UTC, sort, and detect duplicate or missing timestamps, invalid numeric values, negative volume and invalid OHLC bounds.
+- Normalize timestamps to UTC, sort CSV or require ordered Parquet, and detect duplicate or missing timestamps, invalid numeric values, negative volume and invalid OHLC bounds.
 - Do not silently fill missing prices or remove duplicates; record any user-approved transformations.
 - Store normalized data in immutable Parquet files with hashes and provenance metadata; raw import is preserved or linked with its hash.
 - Record source, licensing notes, date range, data quality report and transformation history.
@@ -416,7 +416,7 @@ flowchart TB
 | Market data | PyArrow, immutable Parquet and verified column and row-group reads |
 | Quant engine | Evaluate VectorBT adapter and selected upstream deterministic modules before selecting a validated narrow simulator; choose by semantics, license and test evidence |
 | PDF extraction | Evaluate permissive pypdf/pdfplumber first; PyMuPDF only if license obligations are compatible |
-| Charts | Plotly.js or lightweight charting library selected after a benchmark/license review |
+| Charts | Browser-native SVG with bucket extrema and exact indexed inspection |
 | Jobs | SQLite-backed queue and supervised local processes; no Redis/Celery in MVP |
 | Isolation | Docker-based worker with a documented local prerequisite; fail closed when unavailable |
 | Tests | pytest, Vitest, Playwright; provider mocks and deterministic data fixtures |
@@ -639,6 +639,7 @@ Implement one milestone at a time. Do not start later-phase features before the 
 - [x] Implement strategy contract, isolated signal worker, approved code versions and fixture strategies ([ADR-0013](docs/adr/0013-strategy-versions.md)).
 - [x] Integrate engine adapter, execution assumptions, metrics, benchmark and run manifests ([ADR-0014](docs/adr/0014-reviewed-backtests.md)).
 - [x] Build backtest configuration and results views, progress and cancellation.
+- [x] Stream the reviewed SMA over long histories and inspect lossless, indexed results ([ADR-0022](docs/adr/0022-indexed-results.md), [measurements](docs/performance.md)).
 - [x] Verify accounting, fills, costs and determinism with independent fixtures ([spot v1](docs/methodology/spot-v1.md)).
 
 **Gate:** the offline example runs end-to-end with real computed results. Generated code cannot run outside the configured sandbox, overwrite results or read secrets.

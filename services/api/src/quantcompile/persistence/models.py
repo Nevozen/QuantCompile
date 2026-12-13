@@ -54,6 +54,9 @@ class DatasetVersion(Base):
     """An immutable import. Different declarations can share the same normalized bars."""
 
     __tablename__ = "dataset_versions"
+    __table_args__ = (
+        Index("ix_dataset_versions_source", "project_id", "csv_sha256", "created_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     project_id: Mapped[str] = mapped_column(

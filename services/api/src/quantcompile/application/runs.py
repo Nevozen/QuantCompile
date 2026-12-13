@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import platform
+from collections.abc import Iterator
 from datetime import datetime, timedelta
 from importlib.metadata import version
 from pathlib import Path
@@ -18,6 +20,7 @@ from quantcompile import __version__
 from quantcompile.application import datasets, strategies
 from quantcompile.application.projects import get_project
 from quantcompile.backtesting.engine import evaluate
+from quantcompile.backtesting.indexed import Archive
 from quantcompile.backtesting.models import RESULTS
 from quantcompile.backtesting.plans import (
     RunApproval,
@@ -29,7 +32,15 @@ from quantcompile.backtesting.plans import (
     execution,
     window,
 )
-from quantcompile.datasets.models import INTERVALS, MAX_BARS, Bar, DatasetImport, DatasetReport
+from quantcompile.backtesting.stream import BLOCK_BARS, run_sma
+from quantcompile.datasets.models import (
+    INTERVALS,
+    MAX_BARS,
+    Bar,
+    DatasetImport,
+    DatasetReport,
+    RecentWindow,
+)
 from quantcompile.datasets.reader import read_bars, read_timeline
 from quantcompile.errors import AppError, ConflictError, InvalidRequestError, NotFoundError
 from quantcompile.jobs.manager import Handler, JobContext, JobFailedError
@@ -45,9 +56,12 @@ from quantcompile_contracts.specification import canonical_json
 
 BACKTEST = "backtest"
 REVIEW_TTL = timedelta(minutes=15)
+MAX_RECENT_BARS = 1_440
 
 
 def _position(report: DatasetReport, stamp: datetime, interval: timedelta) -> int:
+    if stamp == report.last_timestamp:
+        return report.rows - 1
     offset, remainder = divmod(stamp - report.first_timestamp, interval)
     for gap in report.gaps:
         if stamp < gap.first_missing:
@@ -74,14 +88,18 @@ def prepare(
     policy, overrides = execution(spec, declaration, request)
     report = datasets.read_report(workspace.artifacts, data)
     start, end = window(request, report.first_timestamp, report.last_timestamp)
-    if report.rows > MAX_BARS:
-        interval = INTERVALS[declaration.timeframe]
-        rows = _position(report, end, interval) - _position(report, start, interval) + 1
-        if rows > MAX_BARS:
+    interval = INTERVALS[declaration.timeframe]
+    observed = _position(report, end, interval) - _position(report, start, interval) + 1
+    # Validate every endpoint, but preserve the review format for small v1 datasets.
+    rows = observed if report.format_version == 2 or report.rows >= BLOCK_BARS else None
+    if rows is not None:
+        if rows > MAX_BARS and (code.runtime != "builtin_sma" or request.experiment):
             raise InvalidRequestError(
-                "window_too_large", "Choose a backtest window of at most 100,000 bars."
+                "window_too_large", "For holdouts or custom code choose at most 100,000 bars."
             )
-    if report.rows <= policy.warmup_bars + 1:
+        if rows > MAX_BARS and policy.warmup_bars > MAX_BARS:
+            raise InvalidRequestError("warmup_too_large", "Use at most 100,000 warm-up bars.")
+    if (rows if rows is not None else report.rows) <= policy.warmup_bars + 1:
         raise InvalidRequestError("insufficient_data", "Need two or more bars after warm-up.")
     return RunPlan(
         project_id=project_id,
@@ -106,6 +124,7 @@ def prepare(
         report_sha256=data.report_sha256,
         start=start,
         end=end,
+        observed_bars=rows,
         execution=policy,
         overrides=overrides,
     )
@@ -200,7 +219,27 @@ def _dataset(workspace: Workspace, plan: RunPlan) -> Path:
 
 
 def read_window(workspace: Workspace, plan: RunPlan) -> list[Bar]:
-    selected = read_bars(_dataset(workspace, plan), plan.parquet_sha256, plan.start, plan.end)
+    path = _dataset(workspace, plan)
+    # Changing costs often reuses the same short history. Cache only immutable bars,
+    # never a verification, a decision, a signal or an accounting result.
+    recent = workspace.recent_window
+    if (
+        recent is not None
+        and recent.dataset_id == plan.dataset_id
+        and recent.sha256 == plan.parquet_sha256
+        and recent.bars[0].timestamp <= plan.start <= plan.end <= recent.bars[-1].timestamp
+    ):
+        if not workspace.artifacts.verify(recent.sha256):
+            raise InvalidRequestError(
+                "dataset_changed", "The Parquet data no longer matches its hash."
+            )
+        selected = [bar for bar in recent.bars if plan.start <= bar.timestamp <= plan.end]
+    else:
+        selected = read_bars(path, plan.parquet_sha256, plan.start, plan.end)
+        if 0 < len(selected) <= MAX_RECENT_BARS:
+            workspace.recent_window = RecentWindow(
+                plan.dataset_id, plan.parquet_sha256, tuple(selected)
+            )
     if not selected or selected[0].timestamp != plan.start or selected[-1].timestamp != plan.end:
         raise InvalidRequestError("missing_endpoint", "Choose existing UTC bar opens as endpoints.")
     if len(selected) <= plan.execution.warmup_bars + 1:
@@ -222,8 +261,13 @@ def _approved_inputs(
             or approval.project_id != plan.project_id
             or context.project_id != plan.project_id
             or approval.content_sha256 != review.digest()
-            or plan != prepare(session, workspace, plan.project_id, plan.request())
         ):
+            raise ConflictError("stale_approval", "Run inputs no longer match the approval.")
+        current = prepare(session, workspace, plan.project_id, plan.request())
+        # Previously queued CSV reviews did not include the derived window count.
+        if plan.observed_bars is None and plan.dataset.source_format == "csv":
+            current = current.model_copy(update={"observed_bars": None})
+        if plan != current:
             raise ConflictError("stale_approval", "Run inputs no longer match the approval.")
         code = strategies.get_version(session, plan.project_id, plan.strategy_id)
         spec = strategies.approved_spec(session, plan.project_id, plan.specification_revision_id)
@@ -235,29 +279,49 @@ def _execute(workspace: Workspace, context: JobContext) -> RunManifest:
     review = RunReview.model_validate(context.input)
     approval, code, spec = _approved_inputs(workspace, context, review)
     plan = review.plan
-    bars = read_window(workspace, plan)
-    context.milestone("Checking signal contract on synthetic bars")
-    signals.preflight(code.source, spec.content, context.cancel_event)
     evidence = None
-    if review.protocol:
-        digest, evidence = validate_experiment(
-            context,
+    storage = None
+    if (
+        not review.protocol
+        and code.source == signals.SMA_SOURCE
+        and plan.observed_bars is not None
+        and plan.observed_bars >= BLOCK_BARS
+    ):
+        count = plan.observed_bars
+        signals.preflight(code.source, spec.content, context.cancel_event)
+        digest, storage = run_sma(
             workspace.artifacts,
+            workspace.settings.scratch_dir,
+            _dataset(workspace, plan),
             plan,
-            review.protocol,
-            approval.content_sha256,
-            bars,
-            code.source,
             spec.content,
+            count,
+            context,
         )
     else:
-        context.milestone(f"Generating signals for {len(bars)} bars")
-        flags = signals.generate(code.source, bars, spec.content, context.cancel_event)
-        context.milestone("Computing strategy and buy-and-hold portfolios")
-        result = evaluate(bars, flags, plan.execution, context.check_cancelled)
-        context.check_cancelled()
-        context.milestone("Writing immutable results")
-        digest = workspace.artifacts.put_bytes(RESULTS.dump_json(result)).sha256
+        bars = read_window(workspace, plan)
+        count = len(bars)
+        context.milestone("Checking signal contract on synthetic bars")
+        signals.preflight(code.source, spec.content, context.cancel_event)
+        if review.protocol:
+            digest, evidence = validate_experiment(
+                context,
+                workspace.artifacts,
+                plan,
+                review.protocol,
+                approval.content_sha256,
+                bars,
+                code.source,
+                spec.content,
+            )
+        else:
+            context.milestone(f"Generating signals for {count} bars")
+            flags = signals.generate(code.source, bars, spec.content, context.cancel_event)
+            context.milestone("Computing strategy and buy-and-hold portfolios")
+            result = evaluate(bars, flags, plan.execution, context.check_cancelled)
+            context.check_cancelled()
+            context.milestone("Writing immutable results")
+            digest = workspace.artifacts.put_bytes(RESULTS.dump_json(result)).sha256
     return RunManifest(
         run_id=context.job_id,
         approved_by=approval.actor,
@@ -266,7 +330,8 @@ def _execute(workspace: Workspace, context: JobContext) -> RunManifest:
         inputs_sha256=hashlib.sha256(canonical_json(plan.model_dump(mode="json"))).hexdigest(),
         results_sha256=digest,
         validation=evidence,
-        bars=len(bars),
+        storage=storage,
+        bars=count,
         versions={
             "quantcompile": __version__,
             "python": platform.python_version(),
@@ -306,21 +371,72 @@ def get_run(session: Session, project_id: str, run_id: str) -> Job:
     return job
 
 
-def results(workspace: Workspace, job: Job) -> bytes:
+def _manifest(job: Job) -> RunManifest:
     if job.state != "succeeded" or job.result is None:
         raise ConflictError("run_not_complete", "No completed results are available.")
     manifest = RunManifest.model_validate(job.result)
-    if not workspace.artifacts.exists(manifest.results_sha256):
-        raise ConflictError("results_missing", "The stored results are missing.")
-    data = workspace.artifacts.read_bytes(manifest.results_sha256)
     if (
         manifest.run_id != job.id
         or RunReview.model_validate(job.input).digest() != manifest.approval_sha256
         or hashlib.sha256(canonical_json(job.input["plan"])).hexdigest() != manifest.inputs_sha256
-        or hashlib.sha256(data).hexdigest() != manifest.results_sha256
     ):
         raise ConflictError("results_changed", "The run failed its integrity check.")
+    return manifest
+
+
+def archive(workspace: Workspace, job: Job) -> Archive:
+    return Archive.load(workspace.artifacts, _manifest(job))
+
+
+def result_body(workspace: Workspace, job: Job) -> bytes | Iterator[bytes]:
+    manifest = _manifest(job)
+    store = workspace.artifacts
+    if manifest.storage:
+        indexed = Archive.load(store, manifest)
+        if not store.verify(manifest.storage.data_sha256):
+            raise ConflictError("results_changed", "The run failed its integrity check.")
+        return indexed.chunks()
+    if not store.exists(manifest.results_sha256):
+        raise ConflictError("results_missing", "The stored results are missing.")
+    data = store.read_bytes(manifest.results_sha256)
+    if hashlib.sha256(data).hexdigest() != manifest.results_sha256:
+        raise ConflictError("results_changed", "The run failed its integrity check.")
     return data
+
+
+def results(workspace: Workspace, job: Job) -> bytes:
+    """Materialize only export-sized results. The full HTTP route streams larger runs."""
+    manifest = _manifest(job)
+    if manifest.bars > MAX_BARS:
+        raise InvalidRequestError("package_too_large", "Export a window of at most 100,000 bars.")
+    body = result_body(workspace, job)
+    if isinstance(body, bytes):
+        return body
+    data = b"".join(body)
+    if hashlib.sha256(data).hexdigest() != manifest.results_sha256:
+        raise ConflictError("results_changed", "The run failed its integrity check.")
+    return data
+
+
+def agent_metrics(workspace: Workspace, job: Job) -> tuple[dict[str, Any], int]:
+    """Return authorized metrics, not millions of price-bearing points."""
+    manifest = _manifest(job)
+    if manifest.storage:
+        view = Archive.load(workspace.artifacts, manifest).index.view
+        return {
+            "results_sha256": manifest.results_sha256,
+            "strategy": view.strategy.model_dump(mode="json", include={"metrics"})["metrics"],
+            "benchmark": view.benchmark.model_dump(mode="json", include={"metrics"})["metrics"],
+            "warning_codes": view.strategy.warning_codes,
+        }, view.strategy.counts["warnings"]
+    result = json.loads(results(workspace, job))
+    warnings = result["strategy"]["warnings"]
+    return {
+        "results_sha256": manifest.results_sha256,
+        "strategy": result["strategy"]["metrics"],
+        "benchmark": result["benchmark"]["metrics"],
+        "warning_codes": sorted({item["code"] for item in warnings}),
+    }, len(warnings)
 
 
 def validation(workspace: Workspace, job: Job) -> ValidationReport:
@@ -352,10 +468,13 @@ def referenced_artifacts(session: Session) -> set[str]:
     manifests = session.scalars(
         select(Job.result).where(Job.type == BACKTEST, Job.state == "succeeded")
     )
-    keep = set()
+    keep: set[str] = set()
     for manifest in manifests:
         if manifest:
-            keep.add(manifest["results_sha256"])
+            if storage := manifest.get("storage"):
+                keep.update((storage["index_sha256"], storage["data_sha256"]))
+            else:
+                keep.add(manifest["results_sha256"])
             if validation := manifest.get("validation"):
                 keep.add(validation["report_sha256"])
                 keep.update(validation["portfolios"].values())

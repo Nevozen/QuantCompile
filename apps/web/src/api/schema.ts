@@ -529,6 +529,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/runs/{run_id}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Log */
+        get: operations["read_log_api_v1_projects__project_id__runs__run_id__ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/runs/{run_id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Overview */
+        get: operations["read_overview_api_v1_projects__project_id__runs__run_id__overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/runs/{run_id}/points/{bar}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Point */
+        get: operations["read_point_api_v1_projects__project_id__runs__run_id__points__bar__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/runs/{run_id}/results": {
         parameters: {
             query?: never;
@@ -1413,6 +1464,8 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** @enum {string} */
+        Ledger: "fills" | "trades" | "warnings";
         /** Limits */
         Limits: {
             /** Max Csv Bytes */
@@ -1427,6 +1480,31 @@ export interface components {
             max_pdf_bytes: number;
             /** Max Pdf Pages */
             max_pdf_pages: number;
+        };
+        /** LogPage */
+        LogPage: {
+            /**
+             * Fills
+             * @default []
+             */
+            fills: components["schemas"]["Fill"][];
+            /**
+             * Timestamps
+             * @default {}
+             */
+            timestamps: {
+                [key: string]: string;
+            };
+            /**
+             * Trades
+             * @default []
+             */
+            trades: components["schemas"]["Trade"][];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: components["schemas"]["Notice"][];
         };
         /** Metric */
         Metric: {
@@ -1481,6 +1559,21 @@ export interface components {
             warnings: {
                 [key: string]: number;
             };
+        };
+        /** Overview */
+        Overview: {
+            /** Bars */
+            bars: number;
+            benchmark: components["schemas"]["PortfolioView"];
+            /** Excess Total Return */
+            excess_total_return: string;
+            first_fills?: components["schemas"]["LogPage"] | null;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            strategy: components["schemas"]["PortfolioView"];
         };
         /** Page */
         Page: {
@@ -1694,6 +1787,13 @@ export interface components {
              */
             timestamp: string;
         };
+        /** PointPair */
+        PointPair: {
+            /** Bar */
+            bar: number;
+            benchmark: components["schemas"]["Point"];
+            strategy: components["schemas"]["Point"];
+        };
         /** Portfolio */
         Portfolio: {
             /** Fills */
@@ -1708,6 +1808,30 @@ export interface components {
             trades: components["schemas"]["Trade"][];
             /** Warnings */
             warnings: components["schemas"]["Notice"][];
+        };
+        /** PortfolioView */
+        PortfolioView: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Drawdown */
+            drawdown: [
+                number,
+                number
+            ][];
+            /** Equity */
+            equity: [
+                number,
+                number
+            ][];
+            final: components["schemas"]["Point"];
+            /** Metrics */
+            metrics: {
+                [key: string]: components["schemas"]["Metric"];
+            };
+            /** Warning Codes */
+            warning_codes: string[];
         };
         /** PreviewBar */
         PreviewBar: {
@@ -1809,6 +1933,13 @@ export interface components {
              */
             version: "chronological-v1";
         };
+        /** ResultStorage */
+        ResultStorage: {
+            /** Data Sha256 */
+            data_sha256: string;
+            /** Index Sha256 */
+            index_sha256: string;
+        };
         /** Results */
         Results: {
             benchmark: components["schemas"]["Portfolio"];
@@ -1872,6 +2003,7 @@ export interface components {
             results_sha256: string;
             /** Run Id */
             run_id: string;
+            storage?: components["schemas"]["ResultStorage"] | null;
             validation?: components["schemas"]["ValidationArtifacts"] | null;
             /** Versions */
             versions: {
@@ -1915,6 +2047,8 @@ export interface components {
             forced_liquidation: boolean;
             /** Name */
             name: string;
+            /** Observed Bars */
+            observed_bars?: number | null;
             /** Overrides */
             overrides: string[];
             /** Paper Sha256 */
@@ -5395,6 +5529,242 @@ export interface operations {
                 };
                 content: {
                     "application/zip": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_log_api_v1_projects__project_id__runs__run_id__ledger_get: {
+        parameters: {
+            query: {
+                side: "strategy" | "benchmark";
+                table: "fills" | "trades" | "warnings";
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_overview_api_v1_projects__project_id__runs__run_id__overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_point_api_v1_projects__project_id__runs__run_id__points__bar__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                run_id: string;
+                bar: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointPair"];
                 };
             };
             /** @description Bad Request */

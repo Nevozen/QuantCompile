@@ -23,6 +23,7 @@ def check_inputs(
     if (
         review.digest() != manifest.approval_sha256
         or digest(canonical_json(plan.model_dump(mode="json"))) != manifest.inputs_sha256
+        or (plan.observed_bars is not None and plan.observed_bars != manifest.bars)
         or plan.engine != ENGINE
         or plan.runtime != expected_runtime
         or plan.worker_image != (docker.IMAGE if expected_runtime == "docker" else None)

@@ -34,6 +34,20 @@ class Bar(NamedTuple):
     volume: Decimal
 
 
+class RecentWindow(NamedTuple):
+    dataset_id: str
+    sha256: str
+    bars: tuple[Bar, ...]
+
+
+class Mark(NamedTuple):
+    """Only the fields needed to mark a portfolio and run the installed close SMA."""
+
+    timestamp: datetime
+    open: Decimal
+    close: Decimal
+
+
 class Columns(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

@@ -12,6 +12,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
+from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from quantcompile import __version__
 from quantcompile.agents.access import Connections
@@ -143,6 +144,12 @@ def create_app(workspace: Workspace, policy: AccessPolicy, ui_dir: Path | None =
     )
     app.state.workspace = workspace
     app.state.connections = Connections()
+    app.add_middleware(
+        GZipMiddleware,
+        minimum_size=2048,
+        compresslevel=3,
+        exclude_content_types=(*DEFAULT_EXCLUDED_CONTENT_TYPES, "application/pdf"),
+    )
     app.add_middleware(
         LocalAccessMiddleware,
         policy=policy,

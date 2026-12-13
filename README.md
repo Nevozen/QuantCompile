@@ -29,7 +29,8 @@ What works today, locally and without any AI provider:
 - [Trusted spot engine](docs/methodology/spot-v1.md) with next-open fills, fees, slippage,
   marked equity, a buy-and-hold comparison and reasoned undefined statistics.
 - Persistent backtests with reviewed inputs, progress, cancellation, equity and drawdown
-  plots, fill and trade logs, warnings and run manifests.
+  plots, fill and trade logs, warnings and run manifests. The built-in SMA can process a
+  [multi-million-bar history](docs/performance.md) without loading it into the browser.
 - Reviewed holdouts, signal diagnostics, fee and slippage scenarios, and an attempt register
   that includes rejections, failures, cancellations and comparisons with the paper.
 - [Portable ZIP packages](docs/research-packages.md) with checksums, source and exact results.
@@ -146,10 +147,23 @@ filename check the proposed symbol and interval, then supply the actual venue, s
 and license. Use the reported dates, not the filename, to select existing bar opens.
 No gaps are filled. See [Parquet input and precision](docs/adr/0021-parquet-import.md).
 
-Backtests and holdouts use up to 100,000 observed bars per reviewed window, including
-warm-up. Use the UTC shortcuts for long minute datasets or enter exact dates. To test a
-different market with the sample SMA, review an **adaptation** with the matching asset
-class, symbol, venue and timeframe; importing data does not modify an approved strategy.
+To try the example SMA on your own spot data:
+
+1. Open the example project and import the dataset **in that project**. In
+   **Specifications**, open the unedited example revision, choose **Adapt to a dataset**,
+   select the dataset and asset class, then **Apply to draft**. Check the assumptions,
+   costs and time unit before saving. This keeps the example paper and its citations;
+   it does not implement a strategy from a different PDF.
+2. Review the new revision and strategy as described below. In **Configure backtest**,
+   select the matching dataset. Leave dates empty to run the unchanged built-in SMA over
+   the entire import, or use the UTC shortcuts for long one-minute histories.
+3. For **holdouts, custom code or ZIP export**, choose at most **100,000 observed bars**,
+   including warm-up. Reserve a holdout **before** running the full history if you want
+   an unexposed test. A later overlapping validation is exploratory.
+
+To study your own paper, use **Papers** to import the text PDF, check page excerpts
+in **Analysis** and create a specification linked to that paper. Uploading a dataset
+does not alter approved work or assert that the paper and market are comparable.
 
 ## Reviewing a strategy
 
@@ -182,14 +196,18 @@ Open **Backtests** to cancel active attempts or revisit any completed run. With 
 synthetic inputs expect 731 bars, 9 fills, 4 closed trades and an open position marked at the
 final close. Ending equity rounds to 14,993.94. The comparable buy-and-hold ends higher.
 These are independent calculations on fictitious data, **not** reported paper findings.
-Use the chart sliders to inspect bars. Excess return is in percentage points (pp).
+Use the chart sliders to inspect bars. For indexed runs, enter a zero-based **Bar index**
+to inspect an exact pair of points; the charts themselves retain bucket extremes.
+Excess return is in percentage points (pp).
 
 ![Built-in synthetic example compared with buy and hold](docs/methodology/spot-v1-example.png)
 
 Only continuous synthetic or crypto spot series matching the specification are executable.
 Each attempt requires fresh approval. A gap never gets a substitute price. Statistics use the
-[documented conventions](docs/methodology/spot-v1.md). A large history can take several
-seconds to calculate and load. See [review and recovery](docs/adr/0014-reviewed-backtests.md).
+[documented conventions](docs/methodology/spot-v1.md). Multi-year minute histories can
+take minutes to compute. The initial result view is bounded independently of the number
+of bars. See [review and recovery](docs/adr/0014-reviewed-backtests.md) and
+[indexed results](docs/adr/0022-indexed-results.md).
 
 ## Export and replay
 
