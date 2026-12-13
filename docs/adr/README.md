@@ -24,7 +24,7 @@ the evidence behind it and its consequences.
 | [0005](0005-bar-data-contract.md) | Bar data contract for engine inputs | Accepted |
 | [0006](0006-strategy-worker-isolation.md) | Docker-based strategy worker that fails closed | Accepted |
 | [0007](0007-ai-integration.md) | Provider-neutral AI integration through official paths only | Accepted |
-| [0008](0008-local-first-architecture.md) | Local-first process architecture | Accepted |
+| [0008](0008-local-first-architecture.md) | Local-first process architecture | Accepted; distribution superseded by [0020](0020-web-only.md) |
 | [0009](0009-application-persistence.md) | Application persistence, artifact store and job queue | Accepted |
 | [0010](0010-web-ui-and-local-api-access.md) | Web UI stack and local API access control | Accepted |
 | [0011](0011-analysis-contract-and-revisions.md) | Paper analysis contract, immutable revisions and hash-bound approval | Accepted |
@@ -36,3 +36,4 @@ the evidence behind it and its consequences.
 | [0017](0017-chronological-trials.md) | Freeze chronological trials and record exposure | Accepted |
 | [0018](0018-research-packages.md) | Inspectable packages with constrained offline replay | Accepted |
 | [0019](0019-workspace-ownership.md) | Exclusive ownership and recovery before serving a workspace | Accepted |
+| [0020](0020-web-only.md) | Local web application as the only distribution target | Accepted |

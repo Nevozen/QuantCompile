@@ -1,6 +1,6 @@
 # ADR-0010: Web UI stack and local API access control
 
-- Status: accepted
+- Status: accepted; packaging assumption superseded by [ADR-0020](0020-web-only.md)
 - Date: 2026-12-06
 - Deciders: Devin (AI coding agent) under the maintainer's standing delivery authorization (AGENTS.md)
 - Related: PLAN.md §6.1, §6.2, §7.2 and §8, [ADR-0008](0008-local-first-architecture.md), [ADR-0009](0009-application-persistence.md)

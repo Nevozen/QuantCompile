@@ -1,6 +1,6 @@
 # ADR-0006: Docker-based strategy worker that fails closed
 
-- Status: accepted
+- Status: accepted; packaging assumption superseded by [ADR-0020](0020-web-only.md)
 - Date: 2026-12-06
 - Deciders: Devin (AI coding agent) under the maintainer's standing delivery authorization (AGENTS.md), on the evidence from spike S0-E
 - Related: PLAN.md §4.4, §6.2 and §9.1, [S0-E report](../spikes/S0-E-worker-isolation.md), [ADR-0004](0004-backtest-engine.md)
