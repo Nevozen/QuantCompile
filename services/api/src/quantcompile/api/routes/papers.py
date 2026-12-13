@@ -20,7 +20,9 @@ router = APIRouter(tags=["papers"])
 PageNumber = Annotated[int, Path(ge=1, description="1-based PDF page index")]
 
 
-def _paper(session: Session, paper: Paper) -> schemas.Paper:
+def _paper(
+    session: Session, paper: Paper, extraction: papers.Extraction | None = None
+) -> schemas.Paper:
     return schemas.Paper(
         id=paper.id,
         project_id=paper.project_id,
@@ -32,7 +34,9 @@ def _paper(session: Session, paper: Paper) -> schemas.Paper:
         page_count=paper.page_count,
         extractor=paper.extractor,
         needs_ocr=paper.needs_ocr,
-        extraction=schemas.PaperExtraction(**asdict(papers.extraction_of(session, paper))),
+        extraction=schemas.PaperExtraction(
+            **asdict(extraction or papers.extraction_of(session, paper))
+        ),
         created_at=paper.created_at,
         updated_at=paper.updated_at,
     )
@@ -53,7 +57,10 @@ def import_paper(
 @router.get("/projects/{project_id}/papers")
 def list_papers(project_id: str, session: SessionDep) -> schemas.PaperList:
     return schemas.PaperList(
-        items=[_paper(session, paper) for paper in papers.list_papers(session, project_id)]
+        items=[
+            _paper(session, paper, status)
+            for paper, status in papers.list_papers(session, project_id)
+        ]
     )
 
 
@@ -84,13 +91,8 @@ def retry_extraction(paper_id: str, workspace: WorkspaceDep) -> schemas.Paper:
 @router.get("/papers/{paper_id}/pages")
 def list_pages(paper_id: str, session: SessionDep) -> schemas.PageList:
     items = [
-        schemas.PageSummary(
-            number=page.number,
-            label=page.label,
-            warnings=page.warnings,
-            characters=len(page.text),
-        )
-        for page in papers.list_pages(session, paper_id)
+        schemas.PageSummary(number=number, label=label, warnings=warnings, characters=count)
+        for number, label, warnings, count in papers.list_pages(session, paper_id)
     ]
     return schemas.PageList(paper_id=paper_id, items=items)
 

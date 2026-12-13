@@ -81,15 +81,18 @@ function Provenance({ version, report }: Schemas["DatasetDetail"]) {
       `${input.timezone}, ${input.timestamp_convention === "bar_open" ? "bar open" : "bar close"}`,
     ],
     [
-      "CSV headers",
+      "Source columns",
       Object.entries(input.columns)
         .map(([key, value]) => `${key}: ${value}`)
         .join(", "),
     ],
     ["Transformations", report.transformations.join(" / ")],
     ["Format", `Parquet v${report.format_version}, ${report.writer}, tzdata ${report.tzdata}`],
-    ["CSV SHA-256", version.csv_sha256],
-    ["Parquet SHA-256", version.parquet_sha256],
+    [
+      input.source_format === "parquet" ? "Source Parquet SHA-256" : "CSV SHA-256",
+      version.csv_sha256,
+    ],
+    ["Normalized SHA-256", version.parquet_sha256],
     ["Report SHA-256", version.report_sha256],
   ] as const;
   return (
@@ -110,7 +113,7 @@ function Provenance({ version, report }: Schemas["DatasetDetail"]) {
 
 export function DatasetsPage() {
   const { projectId = "" } = useParams();
-  const [importing, setImporting] = useState(false);
+  const [importing, setImporting] = useState<"csv" | "parquet" | null>(null);
   const [selection, setSelection] = useState("");
   const versions = useDatasets(projectId);
   const items = versions.data?.items ?? [];
@@ -124,9 +127,14 @@ export function DatasetsPage() {
         description="Local market data, stored as immutable Parquet versions."
         actions={
           !importing && (
-            <Button variant="primary" onClick={() => setImporting(true)}>
-              <FileUp aria-hidden className="size-4" /> Import CSV
-            </Button>
+            <>
+              <Button onClick={() => setImporting("csv")}>
+                <FileUp aria-hidden className="size-4" /> Import CSV
+              </Button>
+              <Button variant="primary" onClick={() => setImporting("parquet")}>
+                <FileUp aria-hidden className="size-4" /> Import Parquet
+              </Button>
+            </>
           )
         }
       />
@@ -134,10 +142,11 @@ export function DatasetsPage() {
         <DatasetForm
           key={projectId}
           projectId={projectId}
-          onClose={() => setImporting(false)}
+          format={importing}
+          onClose={() => setImporting(null)}
           onImported={(id) => {
             setSelection(id);
-            setImporting(false);
+            setImporting(null);
           }}
         />
       ) : versions.isPending ? (
@@ -146,7 +155,7 @@ export function DatasetsPage() {
         <ErrorState error={versions.error} onRetry={() => void versions.refetch()} />
       ) : !selected ? (
         <EmptyState title="No datasets yet">
-          Import a CSV with timestamps, open, high, low, close and volume.
+          Import a CSV or Parquet file with timestamps, open, high, low, close and volume.
         </EmptyState>
       ) : (
         <div className="space-y-4">

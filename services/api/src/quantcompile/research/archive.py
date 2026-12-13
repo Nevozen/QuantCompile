@@ -51,6 +51,9 @@ def digest(data: bytes) -> str:
 
 
 def can_include(declaration: DatasetImport, csv_sha256: str) -> bool:
+    # The v1 package carries only normalized CSV, not a potentially multi-million-row source.
+    if declaration.source_format == "parquet":
+        return False
     license_name = declaration.license.strip().casefold()
     if license_name in {"public domain", "cc0", "cc0-1.0"}:
         return True
@@ -68,9 +71,10 @@ def pack(members: dict[str, bytes], manifest: RunManifest) -> bytes:
         "manifest.json": canonical_json(
             {
                 "format": FORMAT,
-                "run": manifest.model_copy(update={"approved_by": "withheld"}).model_dump(
-                    mode="json"
-                ),
+                # Local page indexes aren't package members. Bind the canonical result instead.
+                "run": manifest.model_copy(
+                    update={"approved_by": "withheld", "storage": None}
+                ).model_dump(mode="json"),
                 "files": {name: digest(data) for name, data in members.items()},
             }
         ),

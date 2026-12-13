@@ -1,6 +1,6 @@
 # ADR-0008: Local-first process architecture
 
-- Status: accepted
+- Status: accepted; distribution superseded by [ADR-0020](0020-web-only.md)
 - Date: 2026-12-06
 - Deciders: Devin (AI coding agent) under the maintainer's standing delivery authorization (AGENTS.md), on the evidence from spikes S0-A to S0-E
 - Related: PLAN.md §1.1, §6 and §9, ADR-0002 to ADR-0007

@@ -174,7 +174,7 @@ export function ProjectPage() {
           to={`/projects/${encodeURIComponent(projectId)}/datasets`}
           count={datasets.data?.items.length}
           failed={datasets.isError}
-          empty="Import OHLCV bars from a local CSV."
+          empty="Import OHLCV bars from a local CSV or Parquet file."
         />
       </div>
       {runs.data && (

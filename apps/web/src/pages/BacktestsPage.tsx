@@ -59,14 +59,22 @@ function Attempt({ run, onRetry }: { run: Run; onRetry: () => void }) {
           </p>
         )}
         {cancel.error && <ErrorState error={cancel.error} />}
-        {manifest && <ResearchExport plan={plan} manifest={manifest} />}
+        {manifest &&
+          (manifest.bars > 100000 ? (
+            <p className="mt-3 text-xs text-zinc-500">
+              This run stays local. For a replayable research ZIP, review a window of up to 100,000
+              bars.
+            </p>
+          ) : (
+            <ResearchExport plan={plan} manifest={manifest} />
+          ))}
       </Section>
       {job.state === "succeeded" &&
         manifest &&
         (run.protocol ? (
           <ValidationResults project={plan.project_id} id={job.id} />
         ) : (
-          <RunResults project={plan.project_id} id={job.id} />
+          <RunResults project={plan.project_id} id={job.id} indexed={!!manifest.storage} />
         ))}
     </div>
   );
@@ -76,9 +84,11 @@ export function BacktestsPage() {
   const { projectId = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const offset = Math.max(0, Number.parseInt(params.get("offset") ?? "0", 10) || 0);
-  const history = useRuns(projectId, offset);
   const runId = params.get("run") ?? "";
   const run = useRun(projectId, runId);
+  const currentJob = run.data?.job;
+  const watching = currentJob?.state === "queued" || currentJob?.state === "running";
+  const history = useRuns(projectId, offset, watching ? runId : undefined);
   const showForm = !runId || params.has("repeat");
   return (
     <>

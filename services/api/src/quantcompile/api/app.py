@@ -12,6 +12,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
+from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from quantcompile import __version__
 from quantcompile.agents.access import Connections
@@ -29,13 +30,17 @@ from quantcompile.api.routes import (
     strategies,
     system,
 )
-from quantcompile.api.security import AccessPolicy, LocalAccessMiddleware, error_body
+from quantcompile.api.security import (
+    REQUEST_OVERHEAD_BYTES,
+    AccessPolicy,
+    LocalAccessMiddleware,
+    error_body,
+)
 from quantcompile.errors import AppError
 from quantcompile.workspace import Workspace
 
 API_V1: Final = "/api/v1"
 TITLE: Final = "QuantCompile local API"
-REQUEST_OVERHEAD_BYTES: Final = 1024 * 1024
 _HTTP_CODES: Final = {404: "not_found", 405: "method_not_allowed", 413: "too_large"}
 _ERROR_RESPONSES: Final[dict[int | str, dict[str, Any]]] = {
     status: {"model": schemas.ErrorResponse} for status in (400, 401, 403, 404, 409, 422)
@@ -139,6 +144,12 @@ def create_app(workspace: Workspace, policy: AccessPolicy, ui_dir: Path | None =
     )
     app.state.workspace = workspace
     app.state.connections = Connections()
+    app.add_middleware(
+        GZipMiddleware,
+        minimum_size=2048,
+        compresslevel=3,
+        exclude_content_types=(*DEFAULT_EXCLUDED_CONTENT_TYPES, "application/pdf"),
+    )
     app.add_middleware(
         LocalAccessMiddleware,
         policy=policy,

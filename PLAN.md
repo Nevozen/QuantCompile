@@ -8,7 +8,8 @@
 
 **Development strategy:** Observe → Reuse or independently implement → Adapt → Upgrade.  
 **Target release:** v0.1.0 (MVP)  
-**Development platform:** Local web application; desktop distribution via Tauri after the MVP is stable.  
+**Development platform:** Local web application only ([ADR-0020](docs/adr/0020-web-only.md)).
+
 **Initial target:** Windows-first development, with cross-platform architecture.  
 **Document language:** English for repository contributors and coding agents.
 
@@ -69,7 +70,7 @@ The development agent must follow this process for each substantial component, i
 - [x] Connect Claude through the officially supported Agent SDK/API authentication path, or use the [external-agent MCP workflow](docs/external-agents.md) (external route only).
 - [x] Analyze a paper and create a structured, editable strategy specification.
 - [x] Generate and review a versioned Python strategy implementation.
-- [x] Import local CSV OHLCV datasets; normalize and store as Parquet.
+- [x] Import local CSV and Parquet OHLCV datasets; normalize and store as Parquet.
 - [x] Backtest single-asset, long-only, bar-based spot strategies with configurable costs.
 - [x] Display equity, drawdown, trades, benchmark, and performance metrics.
 - [x] Run chronological out-of-sample validation, cost sensitivity, and basic leakage checks.
@@ -218,10 +219,10 @@ The engine validates aligned indices, boolean signal types, absence of invalid v
 
 ### 4.5 Dataset management
 
-MVP supports CSV import with required columns `timestamp, open, high, low, close, volume`.
+Map CSV or Parquet inputs to `timestamp, open, high, low, close, volume`.
 
 - Ask user to map columns and declare symbol, venue, timeframe, timezone and timestamp convention (bar open or close).
-- Normalize timestamps to UTC, sort, and detect duplicate or missing timestamps, invalid numeric values, negative volume and invalid OHLC bounds.
+- Normalize timestamps to UTC, sort CSV or require ordered Parquet, and detect duplicate or missing timestamps, invalid numeric values, negative volume and invalid OHLC bounds.
 - Do not silently fill missing prices or remove duplicates; record any user-approved transformations.
 - Store normalized data in immutable Parquet files with hashes and provenance metadata; raw import is preserved or linked with its hash.
 - Record source, licensing notes, date range, data quality report and transformation history.
@@ -398,7 +399,7 @@ flowchart TB
     SIG --> ENG[Trusted deterministic backtest engine]
     ENG --> VAL[Validation and metrics]
     VAL --> FS
-    API --> DQ[DuckDB / data queries]
+    API --> DQ[PyArrow / projected reads]
     DQ --> FS
 ```
 
@@ -412,13 +413,12 @@ flowchart TB
 | Backend | Python, FastAPI, Pydantic, Uvicorn |
 | Agent bridge | Node.js, TypeScript, provider SDK/protocol adapters |
 | Metadata | SQLite, SQLAlchemy, Alembic migrations |
-| Market data | Parquet, DuckDB, Pandas/NumPy; Polars only when justified |
+| Market data | PyArrow, immutable Parquet and verified column and row-group reads |
 | Quant engine | Evaluate VectorBT adapter and selected upstream deterministic modules before selecting a validated narrow simulator; choose by semantics, license and test evidence |
 | PDF extraction | Evaluate permissive pypdf/pdfplumber first; PyMuPDF only if license obligations are compatible |
-| Charts | Plotly.js or lightweight charting library selected after a benchmark/license review |
+| Charts | Browser-native SVG with bucket extrema and exact indexed inspection |
 | Jobs | SQLite-backed queue and supervised local processes; no Redis/Celery in MVP |
 | Isolation | Docker-based worker with a documented local prerequisite; fail closed when unavailable |
-| Desktop distribution | Tauri v2 with managed sidecars after the local web MVP |
 | Tests | pytest, Vitest, Playwright; provider mocks and deterministic data fixtures |
 | Tooling | uv, pnpm, Ruff, TypeScript strict mode, GitHub Actions |
 
@@ -426,11 +426,11 @@ Choose mutually compatible stable versions during Phase 0; commit lockfiles and 
 
 ### 6.2 Local application deployment
 
-Development: frontend and FastAPI run locally; the backend manages the agent bridge and isolated workers. Production desktop: Tauri starts the packaged backend/bridge as managed sidecars, waits for health readiness, exposes only required capabilities, and terminates child processes cleanly.
+FastAPI serves the built web UI locally and manages the agent bridge and isolated workers. The user opens the private launch link in a browser. During development, Vite can proxy the local API.
 
 Bind the local API to loopback only, use an ephemeral launch secret (or authenticated IPC), restrict CORS/Origin/Host to the expected app origin, and protect against CSRF, DNS rebinding and unintended network exposure. Store user data outside installation and source directories using OS application-data conventions. No public hosting or open local port without authentication.
 
-Docker is an explicit MVP prerequisite for arbitrary generated code execution; it is not a complete security boundary. If unavailable, allow paper browsing, specification editing, and preapproved trusted fixtures only. Do not silently fall back to running generated code directly on the host. Evaluate an improved desktop isolation mechanism before a consumer-friendly installer.
+Docker is an explicit MVP prerequisite for arbitrary generated code execution; it is not a complete security boundary. If unavailable, allow paper browsing, specification editing, and preapproved trusted fixtures only. Do not silently fall back to running generated code directly on the host.
 
 ### 6.3 Proposed repository structure
 
@@ -443,8 +443,7 @@ quantcompile/
 ├── THIRD_PARTY_NOTICES.md      # Accepted dependency and adapted-code notices
 ├── .github/workflows/
 ├── apps/
-│   ├── web/                   # React frontend
-│   └── desktop/               # Tauri wrapper (later)
+│   └── web/                   # React frontend
 ├── services/
 │   ├── api/                   # FastAPI and application services
 │   │   ├── quantcompile/
@@ -565,7 +564,7 @@ Project context stays visible across screens. Keep navigation and terminology co
 - Right: collapsible AI assistant with provider selection, streaming output, evidence references and pending approvals.
 - Bottom or drawer: job logs and execution diagnostics when necessary.
 
-Allow panel resizing and collapse. Support keyboard navigation, focus management, accessible contrast, loading/error/empty states and both light/dark themes. Prioritize desktop layouts; responsive browser behavior remains useful but mobile is not an MVP requirement.
+Allow panel resizing and collapse. Support keyboard navigation, focus management, accessible contrast, loading/error/empty states and both light/dark themes. Test wide and narrow browser layouts.
 
 ### 8.3 Provider setup
 
@@ -636,9 +635,11 @@ Implement one milestone at a time. Do not start later-phase features before the 
 ### Phase 2 — Deterministic quantitative engine
 
 - [x] Implement CSV mapping, validation, provenance and immutable Parquet datasets ([ADR-0012](docs/adr/0012-normalized-parquet.md)).
+- [x] Import ordered Parquet market histories and select verified windows ([ADR-0021](docs/adr/0021-parquet-import.md)).
 - [x] Implement strategy contract, isolated signal worker, approved code versions and fixture strategies ([ADR-0013](docs/adr/0013-strategy-versions.md)).
 - [x] Integrate engine adapter, execution assumptions, metrics, benchmark and run manifests ([ADR-0014](docs/adr/0014-reviewed-backtests.md)).
 - [x] Build backtest configuration and results views, progress and cancellation.
+- [x] Stream the reviewed SMA over long histories and inspect lossless, indexed results ([ADR-0022](docs/adr/0022-indexed-results.md), [measurements](docs/performance.md)).
 - [x] Verify accounting, fills, costs and determinism with independent fixtures ([spot v1](docs/methodology/spot-v1.md)).
 
 **Gate:** the offline example runs end-to-end with real computed results. Generated code cannot run outside the configured sandbox, overwrite results or read secrets.
@@ -684,7 +685,7 @@ Only the installed example can be replayed automatically. This is not a claim of
 - [x] Add migration/recovery tests, license notices and privacy documentation.
 - [ ] Publish a tagged release with changelog and local setup instructions.
 
-**Gate:** all mandatory MVP criteria pass, CI is green, release artifacts contain no secrets, and a new user can follow documented steps without developer intervention. Desktop packaging is not a blocker for the local-web MVP.
+**Gate:** all mandatory MVP criteria pass, CI is green, release artifacts contain no secrets, and a new user can follow documented steps without developer intervention.
 
 **Evidence:** [installed-app gate](docs/release.md#installed-app-gate), [security and
 privacy review](docs/privacy.md), [recovery](docs/recovery.md), [notices](THIRD_PARTY_NOTICES.md)
@@ -692,15 +693,7 @@ and [unreleased changelog](CHANGELOG.md). The gate covers source installation an
 web UI, not a bundled interpreter. Recheck CI and the artifact inventory at the exact revision
 before publication. A passing candidate is not a release tag.
 
-### Phase 6 — Desktop distribution (v0.2.x)
-
-- [ ] Package and supervise Python/Node sidecars using Tauri v2.
-- [ ] Secure local API startup/shutdown and storage paths.
-- [ ] Provide dependency diagnostics for Docker/agent runtimes or an evaluated alternative isolation method.
-- [ ] Test clean installation, restart, update, cancellation and uninstall behavior on supported targets.
-- [ ] Add signed installers and update mechanisms after key management is defined.
-
-### Phase 7 — Future research capabilities (v0.3+)
+### Phase 6 — Future web research capabilities
 
 - Exchange data connectors and DOI/arXiv ingestion; OCR when justified.
 - Paper vs Reality upgrades: post-publication testing with explicit comparability and exposure caveats; preregistered experiment budgets and stronger falsification tests.
@@ -726,7 +719,7 @@ before publication. A passing candidate is not a release tag.
 | Frontend | Loading/empty/error states, forms, charts, keyboard focus and approval workflows |
 | End-to-end | No-AI sample workflow, mocked-agent workflow, import → code → run → validation → export |
 | Manual provider smoke tests | Real supported Codex/Claude paths, auth setup, streaming, approvals, cancellation, provider failure |
-| Packaging (later) | Clean machine install, sidecar startup/shutdown, updates and data preservation |
+| Local web installation | Installed API, built browser bundle, offline startup, restart and data preservation |
 
 CI must not require live provider credentials, real brokerage accounts or paid market datasets. Record real-provider tests separately with date, version, platform and observed result; do not call untested paths supported.
 
@@ -763,7 +756,7 @@ Suggested order for issues and pull requests. Each PR should be small enough for
 | QC-004 | P0 | Project CRUD and frontend workspace shell | 003 |
 | QC-005 | P0 | PDF upload, extraction and page evidence | 003, 004 |
 | QC-006 | P0 | Manual strategy specification and approval/versioning | 005 |
-| QC-007 | P0 | CSV dataset import, quality checks and Parquet storage | 003 |
+| QC-007 | P0 | CSV and Parquet dataset import, quality checks and Parquet storage | 003 |
 | QC-008 | P0 | Isolated strategy worker and fixture implementation | 002, 006, 007 |
 | QC-009 | P0 | Trusted execution engine, metrics and golden tests | 008 |
 | QC-010 | P0 | Persistent run jobs and results dashboard | 009 |
@@ -775,9 +768,8 @@ Suggested order for issues and pull requests. Each PR should be small enough for
 | QC-016 | P0 | Holdout, leakage diagnostics and cost sensitivity | 010 |
 | QC-017 | P0 | Replication comparisons, experiment views and export | 014, 016 |
 | QC-018 | P0 | Security hardening, clean install and MVP release | 015, 017 |
-| QC-019 | P1 | Tauri desktop packaging | 018 |
 
-P0 = MVP critical, P1 = next release. Split spikes into separate PRs as needed. Avoid broad unrelated refactors or adding cloud services to the critical path.
+P0 = MVP critical. Split spikes into separate PRs as needed. Avoid broad unrelated refactors or adding cloud services to the critical path.
 
 ---
 
@@ -803,15 +795,15 @@ P0 = MVP critical, P1 = next release. Split spikes into separate PRs as needed. 
 | AI misreads equations or invents rules | Source evidence, explicit uncertainty, approval and independently tested implementation. |
 | Some papers cannot be reproduced | Block or label adaptation; expose missing data and methods rather than fabricate results. |
 | Generated code can compromise local machine | Restricted worker, minimal capabilities, no secrets/network, separate trusted engine; review threat model. |
-| Docker prerequisite complicates desktop UX | Document MVP requirement, assess alternative isolation in desktop milestone; never run arbitrary code unsandboxed. |
+| Docker prerequisite complicates local setup | Show readiness and setup instructions in the web UI; never run arbitrary code unsandboxed. |
 | VectorBT or dependency licensing/compatibility | Phase 0 license and semantic audit; select supported alternative if needed. |
-| Historical data licensing and bias | Local CSV first, provenance, permission-aware exports and data quality diagnostics. |
-| Agent bridge/sidecar packaging complexity | Separate processes with versioned contracts; prototype on Windows first. |
+| Historical data licensing and bias | Local files, provenance, permission-aware exports and data quality diagnostics. |
+| Agent bridge lifecycle | Supervise separate processes with versioned contracts and test clean shutdown. |
 | Scope creep into live trading or autonomous optimization | Keep v0.1.0 narrowly focused on reproducible research; separate ADR for scope expansion. |
 | Product name, repository license, commercial model | QuantCompile is the selected product name; trademark/domain availability is unverified. Choose a compatible license/business model before public distribution. |
 | Upstream code license, provenance and semantic mismatch | Reject uncleared code, pin approved revisions, preserve notices, test against independent fixtures; upstream claims do not count as evidence. |
 
-Open decisions are deliberate: exact dependency versions, provider entitlements, open-source license, market data integrations, supported desktop OSes, and commercial packaging must be confirmed with implementation evidence. This plan does not imply they have been verified end-to-end.
+Provider entitlements, new market data integrations and supported browser/host combinations must be confirmed with implementation evidence. This plan does not imply they have been verified end-to-end.
 
 ---
 
@@ -824,7 +816,7 @@ Read PLAN.md and AGENTS.md (if present) completely before making changes.
 
 We are building QuantCompile, a local-first quantitative research and strategy
 validation workspace. Use the approved product scope and security boundaries
-in PLAN.md. The UI is a local web app first, with Tauri desktop packaging later.
+in PLAN.md. The UI is a local web app.
 
 Start with Phase 0 only. Inspect the repository and preserve existing work.
 Use the Observe → Reuse → Adapt → Upgrade workflow and Section 17 source map.
@@ -861,7 +853,6 @@ These references inform the proposed architecture; they do not establish that an
 - OpenAI Sign in with ChatGPT — preview limitations: https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations
 - Anthropic Claude Code legal and compliance: https://code.claude.com/docs/en/legal-and-compliance
 - Anthropic Claude Code overview: https://code.claude.com/docs/en/overview
-- Tauri v2 sidecar packaging: https://v2.tauri.app/develop/sidecar/
 - VectorBT documentation: https://vectorbt.dev/ (verify license, versions and execution semantics in Phase 0)
 - MCP specification: https://modelcontextprotocol.io/ (verify supported transport and SDK versions)
 
@@ -913,7 +904,7 @@ Use a read-only upstream snapshot outside the product worktree. Review scripts a
 
 Evaluation rubric: license/provenance clearance (hard gate), security boundary (hard gate), correctness against independent fixtures (hard gate), API fit, maintainability, installation complexity and development time saved. Record evidence for each rather than inventing numeric ratings. A small package with a stable API is generally preferable to a full framework. Choose independent implementation only when reuse is unsafe, incompatible, unsupported or more costly; write the rationale.
 
-For approved adaptations record source file/path, revision, license text, modifications and destination path. Preserve copyright/license/NOTICE files and any required source availability or change notices. Pin dependencies, generate an inventory/SBOM before distribution, and include notices in desktop artifacts. Do not change a repository's license by renaming it, or mix incompatible code with a permissive product license. If obligations are uncertain, keep the code out and escalate the decision.
+For approved adaptations record source file/path, revision, license text, modifications and destination path. Preserve copyright/license/NOTICE files and any required source availability or change notices. Pin dependencies, generate an inventory/SBOM before distribution, and include notices in web artifacts. Do not change a repository's license by renaming it, or mix incompatible code with a permissive product license. If obligations are uncertain, keep the code out and escalate the decision.
 
 ### 17.4 Phase 0 experiments and measurable exit criteria
 

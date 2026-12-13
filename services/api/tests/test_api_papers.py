@@ -78,6 +78,7 @@ def test_import_extracts_pages_with_labels_and_keeps_the_original(client: TestCl
     pages = client.get(f"/api/v1/papers/{created['id']}/pages").json()["items"]
     assert [(page["number"], page["label"]) for page in pages] == [(1, "12"), (2, "13"), (3, "14")]
     page = client.get(f"/api/v1/papers/{created['id']}/pages/2").json()
+    assert pages[1]["characters"] == len(page["text"])
     assert "The fast average uses n = 20 days" in " ".join(page["text"].split())
     missing = client.get(f"/api/v1/papers/{created['id']}/pages/4")
     assert missing.status_code == 404
@@ -86,12 +87,14 @@ def test_import_extracts_pages_with_labels_and_keeps_the_original(client: TestCl
 
     original = client.get(f"/api/v1/papers/{created['id']}/file")
     assert original.content == pdf
+    assert "content-encoding" not in original.headers
     assert original.headers["content-type"] == "application/pdf"
     assert original.headers["content-disposition"].startswith("inline")
     assert "sandbox" in original.headers["content-security-policy"]
 
     listed = client.get(f"/api/v1/projects/{project_id}/papers").json()["items"]
     assert [item["id"] for item in listed] == [created["id"]]
+    assert listed[0]["extraction"] == paper["extraction"]
 
 
 def test_duplicate_pdf_is_detected_within_a_project_only(client: TestClient) -> None:

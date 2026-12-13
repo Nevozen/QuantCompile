@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 
 import type { SpecificationRevision } from "../api/client";
+import { useDatasets } from "../api/datasets";
 import {
   useApproveRevision,
   useRevision,
@@ -10,9 +11,10 @@ import {
   useValidateSpecification,
 } from "../api/research";
 import { ApprovalDialog } from "../components/ApprovalDialog";
+import { Dialog } from "../components/Dialog";
 import { IssueList, RevisionStatus } from "../components/IssueList";
 import { ErrorState, LoadingState } from "../components/states";
-import { Button, PageHeader, Section } from "../components/ui";
+import { Button, Field, PageHeader, Section, Select } from "../components/ui";
 import { formatDateTime } from "../lib/format";
 
 function useDebounced<T>(value: T, delay: number): T {
@@ -58,6 +60,92 @@ function Assumptions({ text, onEdit }: { text: string; onEdit: (text: string) =>
   );
 }
 
+function AdaptMarket({
+  original,
+  onEdit,
+  onClose,
+}: {
+  original: string;
+  onEdit: (text: string) => void;
+  onClose: () => void;
+}) {
+  const { projectId = "" } = useParams();
+  const datasets = useDatasets(projectId);
+  const versions = datasets.data?.items ?? [];
+  return (
+    <Dialog title="Adapt to a dataset" open onClose={onClose}>
+      {datasets.isPending ? (
+        <LoadingState />
+      ) : datasets.error ? (
+        <ErrorState error={datasets.error} />
+      ) : !versions.length ? (
+        <p className="text-sm">Import a dataset in this project first.</p>
+      ) : (
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            const version = versions.find(({ id }) => id === form.get("version"));
+            if (!version) return;
+            const { symbol, timeframe, venue } = version.declaration;
+            const draft = JSON.parse(original);
+            draft.research_mode = "adaptation";
+            draft.market = {
+              ...draft.market,
+              asset_class: form.get("market"),
+              symbols: [symbol],
+              venue,
+              timeframe,
+            };
+            draft.approval = { status: "draft" };
+            onEdit(JSON.stringify(draft, null, 2));
+            onClose();
+          }}
+        >
+          <Field label="Dataset version">
+            {(id) => (
+              <Select id={id} name="version" required defaultValue="">
+                <option disabled value="">
+                  Choose a local dataset
+                </option>
+                {versions.map(({ id, declaration }) => (
+                  <option key={id} value={id}>
+                    {declaration.symbol} / {declaration.venue} / {declaration.timeframe} /{" "}
+                    {id.slice(0, 8)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Asset class">
+            {(id) => (
+              <Select id={id} name="market" required defaultValue="">
+                <option disabled value="">
+                  Choose the market
+                </option>
+                <option value="crypto_spot">Crypto spot</option>
+                <option value="synthetic_spot">Synthetic spot</option>
+              </Select>
+            )}
+          </Field>
+          <p className="text-sm">
+            This changes the market in the editor and marks the study as an adaptation, not a
+            replication. The paper, citations, parameters and costs stay unchanged. Review them
+            before saving a new revision.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button onClick={onClose}>Cancel</Button>
+            <Button type="submit" variant="primary">
+              Apply to draft
+            </Button>
+          </div>
+        </form>
+      )}
+    </Dialog>
+  );
+}
+
 function RevisionEditor({
   specId,
   revision,
@@ -72,6 +160,7 @@ function RevisionEditor({
   const original = JSON.stringify(revision.content, null, 2);
   const [text, setText] = useState(original);
   const [approving, setApproving] = useState(false);
+  const [adapting, setAdapting] = useState(false);
   const dirty = text !== original;
   const debounced = useDebounced(text, 400);
   const validation = useValidateSpecification(specId, debounced, dirty && debounced === text);
@@ -113,6 +202,10 @@ function RevisionEditor({
             <Button variant="ghost" onClick={() => setText(original)}>
               Discard changes
             </Button>
+          ) : revision.content &&
+            typeof revision.content === "object" &&
+            "market" in revision.content ? (
+            <Button onClick={() => setAdapting(true)}>Adapt to a dataset</Button>
           ) : null}
           <span className="text-xs text-zinc-500">
             <code>spec_id</code>, <code>revision</code> and <code>approval</code> are managed by
@@ -150,6 +243,9 @@ function RevisionEditor({
           )}
         </Section>
       </aside>
+      {adapting && (
+        <AdaptMarket original={original} onEdit={setText} onClose={() => setAdapting(false)} />
+      )}
       {approving ? (
         <ApprovalDialog
           title={`Approve revision ${revision.revision}`}

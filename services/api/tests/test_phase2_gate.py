@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import threading
 import time
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
+import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow.parquet as pq  # type: ignore[import-untyped]
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -17,9 +22,19 @@ from quantcompile.api.app import create_app
 from quantcompile.api.security import AccessPolicy
 from quantcompile.application import runs
 from quantcompile.application.bootstrap import open_application
+from quantcompile.backtesting.engine import evaluate
+from quantcompile.backtesting.models import RESULTS
+from quantcompile.backtesting.plans import RunPlan
+from quantcompile.cli import main
 from quantcompile.config import Settings
-from quantcompile.errors import ConflictError
-from quantcompile.persistence.models import Approval, DatasetVersion, Job, Project
+from quantcompile.errors import ConflictError, InvalidRequestError
+from quantcompile.persistence.models import (
+    Approval,
+    DatasetVersion,
+    Job,
+    Project,
+    SpecificationRevision,
+)
 from quantcompile.strategies import signals
 from quantcompile.workspace import Workspace
 
@@ -62,14 +77,138 @@ def _approval(client: TestClient, url: str, request: dict[str, str]) -> dict[str
     }
 
 
-def _wait(client: TestClient, path: str) -> dict[str, Any]:
-    deadline = time.monotonic() + 20
+def _wait(client: TestClient, path: str, timeout: float = 20) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         job: dict[str, Any] = client.get(path).json()["job"]
         if job["state"] not in {"queued", "running"}:
             return job
         time.sleep(0.05)
     raise AssertionError("Backtest did not finish.")
+
+
+def test_indexed_execution_streams_exact_results_and_verifies_requested_pages(
+    client: TestClient,
+    workspace: Workspace,
+    example_run: tuple[str, dict[str, str]],
+    tmp_path: Path,
+) -> None:
+    url, inputs = example_run
+    datasets = url.removesuffix("/runs") + "/datasets"
+    [example] = client.get(datasets).json()["items"]
+    n = 100_009
+    origin = datetime(1970, 1, 1, tzinfo=UTC)
+    # A discontinuity on a batch boundary and another inside the following result page.
+    days = [i + (2 if i >= 16_384 else 0) + (1 if i >= 16_500 else 0) for i in range(n)]
+    table = pa.table(
+        {
+            "timestamp": pa.array([d * 86400000 for d in days], pa.timestamp("ms", "UTC")),
+            "open": [100.0] * n,
+            "high": [102.0] * n,
+            "low": [99.0] * n,
+            "close": [100.0 + (i % 89) / 100 for i in range(n)],
+            "volume": [5.0] * n,
+        }
+    )
+    source = tmp_path / "history.parquet"
+    pq.write_table(table, source, compression="zstd", row_group_size=4000)
+    with source.open("rb") as stream:
+        imported = client.post(
+            datasets,
+            files={"file": ("history.parquet", stream)},
+            data={"declaration": json.dumps(example["declaration"])},
+        )
+    assert imported.status_code == 201
+    request = {**inputs, "dataset_id": imported.json()["version"]["id"]}
+    holdout = {"hypothesis": "Bounded trial", "holdout_start": "1995-01-01T00:00:00Z"}
+    rejected = client.post(f"{url}/preview", json={**request, "experiment": holdout})
+    assert rejected.json()["error"]["code"] == "window_too_large"
+    gap = (origin + timedelta(days=16_385)).isoformat()
+    rejected = client.post(f"{url}/preview", json={**request, "start": gap})
+    assert rejected.json()["error"]["code"] == "missing_endpoint"
+
+    submitted = client.post(url, json=_approval(client, url, request)).json()
+    path = f"{url}/{submitted['job']['id']}"
+    assert submitted["plan"]["observed_bars"] == n
+    assert _wait(client, path, timeout=120)["state"] == "succeeded"
+    manifest = client.get(path).json()["manifest"]
+    assert manifest["bars"] == n
+    overview = client.get(f"{path}/overview", headers={"Accept-Encoding": "gzip"})
+    summary = overview.json()
+    assert overview.headers["content-encoding"] == "gzip"
+    assert int(overview.headers["content-length"]) < 64 * 1024
+    first_page = client.get(f"{path}/ledger?side=strategy&table=fills").json()
+    assert summary["first_fills"] == first_page
+    assert len(first_page["fills"]) == 25
+    assert len(summary["benchmark"]["equity"]) <= 642
+    assert "points" not in summary["strategy"]
+    assert "missing_bar" in summary["strategy"]["warning_codes"]
+    assert summary["strategy"]["metrics"]["sharpe"]["reason"] == "irregular_intervals"
+    assert client.get(f"{path}/points/{n - 1}").json()["strategy"] == summary["strategy"]["final"]
+    warnings = client.get(f"{path}/ledger?side=benchmark&table=warnings").json()
+    for bar in (16_384, 16_500):
+        assert {"bar": bar, "code": "missing_bar"} in warnings["warnings"]
+        stamp = origin + timedelta(days=days[bar])
+        assert datetime.fromisoformat(warnings["timestamps"][str(bar)]) == stamp
+        point = client.get(f"{path}/points/{bar}").json()["benchmark"]
+        assert datetime.fromisoformat(point["timestamp"]) == stamp
+    assert client.get(f"{path}/points/{n}").status_code == 422
+    assert client.get(f"{path}/ledger?side=strategy&table=trades&offset=-1").status_code == 422
+    assert (
+        client.get(path.replace(submitted["plan"]["project_id"], "other") + "/overview").status_code
+        == 404
+    )
+    package = client.post(f"{path}/export", json={"results_sha256": manifest["results_sha256"]})
+    assert package.json()["error"]["code"] == "package_too_large"
+    with workspace.sessions() as session:
+        assert set(manifest["storage"].values()) <= runs.referenced_artifacts(session)
+        job = runs.get_run(session, submitted["plan"]["project_id"], submitted["job"]["id"])
+        metrics, warnings = runs.agent_metrics(workspace, job)
+        assert metrics["strategy"] == summary["strategy"]["metrics"]
+        assert warnings == summary["strategy"]["counts"]["warnings"]
+    assert not list(workspace.settings.scratch_dir.iterdir())
+
+    # A regular subwindow uses the same archive but must also reproduce the v1 risk ratios,
+    # every order and every decimal byte, including a partial final batch.
+    smaller = {**request, "end": (origin + timedelta(days=15_010)).isoformat()}
+    item = client.post(url, json=_approval(client, url, smaller)).json()
+    path = f"{url}/{item['job']['id']}"
+    assert _wait(client, path, timeout=60)["state"] == "succeeded"
+    plan = RunPlan.model_validate(item["plan"])
+    with workspace.sessions() as session:
+        revision = session.get(SpecificationRevision, plan.specification_revision_id)
+        assert revision is not None
+        spec = revision.content
+    bars = runs.read_window(workspace, plan)
+    flags = signals.generate(signals.SMA_SOURCE, bars, spec, threading.Event())
+    expected = RESULTS.dump_json(evaluate(bars, flags, plan.execution))
+    actual = client.get(f"{path}/results", headers={"Accept-Encoding": "identity"})
+    assert actual.content == expected
+    manifest = client.get(path).json()["manifest"]
+    assert hashlib.sha256(expected).hexdigest() == manifest["results_sha256"]
+    stored = [workspace.artifacts.path(key) for key in manifest["storage"].values()]
+    assert sum(p.stat().st_size for p in stored) < len(expected) // 20
+    portfolio = actual.json()["strategy"]
+    for i in (0, 1_024, 8_191, 8_192, 15_010):
+        assert client.get(f"{path}/points/{i}").json()["strategy"] == portfolio["points"][i]
+    page = client.get(f"{path}/ledger?side=strategy&table=trades&offset=80").json()
+    assert page["trades"] == portfolio["trades"][80:105]
+    for trade in page["trades"]:
+        for bar in (trade["entry_bar"], trade["exit_bar"]):
+            assert page["timestamps"][str(bar)] == portfolio["points"][bar]["timestamp"]
+    archive = tmp_path / "review.zip"
+    archive.write_bytes(
+        client.post(f"{path}/export", json={"results_sha256": manifest["results_sha256"]}).content
+    )
+    assert main(["verify", str(archive), "--replay", "--parquet", str(source)]) == 0
+
+    with workspace.artifacts.path(manifest["storage"]["data_sha256"]).open("r+b") as data:
+        data.write(b"changed")
+    assert client.get(f"{path}/points/0").status_code == 409
+    assert client.get(f"{path}/results").status_code == 409
+    with workspace.artifacts.path(manifest["storage"]["index_sha256"]).open("ab") as index:
+        index.write(b"changed")
+    assert client.get(f"{path}/overview").status_code == 409
 
 
 def test_sample_approvals_determinism_and_recovery(
@@ -143,6 +282,28 @@ def test_changed_primary_evidence_prevents_serving_and_reusing_approval(
     assert original.json()["error"]["code"] == "paper_changed"
     assert client.post(url, json=approval).json()["error"]["code"] == "source_changed"
     assert client.get(url).json()["total"] == 0
+
+
+def test_short_reviews_reuse_only_intact_bars(
+    client: TestClient,
+    example_run: tuple[str, dict[str, str]],
+    workspace: Workspace,
+) -> None:
+    url, request = example_run
+    preview = f"{url}/preview"
+    invalid = client.post(preview, json={**request, "start": "2020-02-01T00:00:01Z"})
+    assert invalid.json()["error"]["code"] == "missing_endpoint"
+    plan = RunPlan.model_validate(client.post(preview, json=request).json()["review"]["plan"])
+    bars = runs.read_window(workspace, plan)
+    inner = plan.model_copy(update={"start": bars[100].timestamp, "end": bars[200].timestamp})
+    expected = bars[100:201]
+    bars.clear()
+    assert runs.read_window(workspace, inner) == expected
+    # A change outside this slice must still invalidate a hit, even at unchanged file size.
+    with workspace.artifacts.path(plan.parquet_sha256).open("r+b") as stored:
+        stored.write(b"EDIT")
+    with pytest.raises(InvalidRequestError, match="hash"):
+        runs.read_window(workspace, inner)
 
 
 def test_restricted_window_and_execution_overrides(

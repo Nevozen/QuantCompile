@@ -23,7 +23,7 @@ from quantcompile.api.app import create_app, openapi_document
 from quantcompile.api.security import AccessPolicy, new_launch_token
 from quantcompile.application.bootstrap import open_application
 from quantcompile.config import DEFAULT_PORT, Settings, default_data_dir
-from quantcompile.datasets.models import MAX_BYTES
+from quantcompile.datasets.models import MAX_BYTES, MAX_PARQUET_BYTES
 from quantcompile.errors import AppError
 from quantcompile.papers.runner import python_module_command, run_worker
 from quantcompile.research.archive import MAX_PACKAGE, digest
@@ -81,9 +81,9 @@ def _parser() -> argparse.ArgumentParser:
     verify.add_argument("archive", type=Path)
     verify.add_argument("--sha256", help="check a separately obtained ZIP digest")
     verify.add_argument("--replay", action="store_true", help="recompute with the installed SMA")
-    verify.add_argument(
-        "--csv", type=Path, help="original CSV when bars were omitted (replay only)"
-    )
+    data = verify.add_mutually_exclusive_group()
+    data.add_argument("--csv", type=Path, help="original CSV when bars were omitted (replay only)")
+    data.add_argument("--parquet", type=Path, help="original Parquet file (replay only)")
     return parser
 
 
@@ -98,8 +98,8 @@ def _bounded(path: Path, limit: int) -> bytes:
 
 
 def _verify(args: argparse.Namespace) -> int:
-    if args.csv and not args.replay:
-        print("Use --csv only with --replay.", file=sys.stderr)
+    if (args.csv or args.parquet) and not args.replay:
+        print("Use --csv or --parquet only with --replay.", file=sys.stderr)
         return 2
     try:
         raw = _bounded(args.archive, MAX_PACKAGE)
@@ -112,6 +112,17 @@ def _verify(args: argparse.Namespace) -> int:
             (work / "research.zip").write_bytes(raw)
             if args.csv:
                 (work / "original.csv").write_bytes(_bounded(args.csv, MAX_BYTES))
+            if args.parquet:
+                if not args.parquet.is_file():
+                    raise ValueError
+                with (
+                    args.parquet.open("rb") as source,
+                    (work / "original.parquet").open("xb") as out,
+                ):
+                    while chunk := source.read(1024**2):
+                        if out.tell() + len(chunk) > MAX_PARQUET_BYTES:
+                            raise ValueError
+                        out.write(chunk)
             command = python_module_command("quantcompile.research.verify")
             if args.replay:
                 command.append("--replay")
@@ -121,7 +132,7 @@ def _verify(args: argparse.Namespace) -> int:
         return 2
     if outcome.returncode != 0 or outcome.timed_out:
         message = {
-            3: "Dataset omitted. Supply the original file with --replay --csv PATH.",
+            3: "Dataset omitted. Use --replay with --csv PATH or --parquet PATH.",
             4: "Custom strategy not executed. Use the reviewed, isolated application workflow.",
             5: "Replay did not reproduce the recorded results. Check the environment.",
         }.get(outcome.returncode or 2, "Invalid or incompatible package, dataset or runtime.")

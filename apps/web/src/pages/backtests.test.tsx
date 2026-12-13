@@ -94,12 +94,21 @@ it("sends the reviewed request only after approval and cancels without loading r
     [`GET ${path}/datasets`]: () =>
       json({ items: [{ id: "d", declaration: dataset, created_at: start }] }),
     [`GET ${path}/datasets/d`]: () =>
-      json({ report: { rows: 731, first_timestamp: start, last_timestamp: end, missing_bars: 0 } }),
+      json({
+        version: { declaration: { ...dataset, timeframe: "1m" } },
+        report: {
+          rows: 100000,
+          first_timestamp: "2021-10-22T13:21:00.123456Z",
+          last_timestamp: "2021-12-31T00:00:00.123456Z",
+          missing_bars: 0,
+        },
+      }),
     "GET /api/v1/strategy-environment": () => json({ docker_ready: false }),
     [`GET ${path}/runs`]: () => json({ items: [], total: 0 }),
     [`POST ${path}/runs/preview`]: () =>
       json({ review: { approval_id: "ticket", expires_at: end, plan }, content_sha256: digest }),
     [`POST ${path}/runs`]: () => json(run, 202),
+    "GET /api/v1/jobs/run-1": () => json(cancelled ? { ...run.job, state: "cancelled" } : run.job),
     [`GET ${path}/runs/run-1`]: () =>
       json(cancelled ? { ...run, job: { ...run.job, state: "cancelled" } } : run),
     "POST /api/v1/jobs/run-1/cancel": () => {
@@ -111,6 +120,7 @@ it("sends the reviewed request only after approval and cancels without loading r
   const input = await screen.findByLabelText("Starting cash");
   await user.clear(input);
   await user.type(input, "1234");
+  await user.click(await screen.findByRole("button", { name: "Last 7 days" }));
   await user.click(screen.getByRole("button", { name: "Review inputs" }));
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText(`SHA-256 ${digest}`)).toBeInTheDocument();
@@ -124,10 +134,17 @@ it("sends the reviewed request only after approval and cancels without loading r
     approved_by: "Test",
     approval_id: "ticket",
     content_sha256: digest,
-    request: { initial_cash: "1234", dataset_id: "d", strategy_id: "s" },
+    request: {
+      initial_cash: "1234",
+      dataset_id: "d",
+      strategy_id: "s",
+      start: "2021-12-24T00:01:00.123456Z",
+      end: "2021-12-31T00:00:00.123456Z",
+    },
   });
   await user.click(screen.getByRole("button", { name: "Cancel run" }));
   await waitFor(() => expect(screen.getByText(/Backtest run-1 \/ cancelled/)).toBeInTheDocument());
+  expect(calls.some((r) => r.method === "GET" && r.url.endsWith("/jobs/run-1"))).toBe(true);
   expect(calls.some((r) => r.url.endsWith("/results"))).toBe(false);
 });
 
@@ -177,4 +194,81 @@ it("distinguishes engine metrics, undefined ratios and an open position from clo
   await userEvent.click(include);
   await userEvent.click(include);
   expect(download).toBeDisabled();
+});
+
+it("inspects an indexed run without loading either full portfolio", async () => {
+  const user = userEvent.setup();
+  const route = `${path}/runs/run-1`;
+  const final = { timestamp: end, cash: "0", position: "2", equity: "200", drawdown: "0" };
+  const portfolio = {
+    final,
+    metrics: {},
+    counts: { fills: 26, trades: 1, warnings: 0 },
+    equity: [
+      [Date.parse(start), 90],
+      [Date.parse(end), 200],
+    ],
+    drawdown: [
+      [Date.parse(start), 0],
+      [Date.parse(end), 0],
+    ],
+  };
+  const inspected = { ...final, timestamp: "2020-03-01T00:00:00Z", cash: "123", entry: true };
+  const fill = {
+    timestamp: start,
+    side: "buy",
+    quantity: "2",
+    price: "10",
+    fee: "0",
+    notional: "20",
+    slippage_cost: "0",
+  };
+  const calls = mockApi({
+    [`GET ${path}`]: () => json(project),
+    [`GET ${path}/runs`]: () => json({ items: [], total: 0 }),
+    [`GET ${route}`]: () =>
+      json({
+        ...run,
+        job: { ...run.job, state: "succeeded" },
+        manifest: { run_id: "run-1", bars: 2000000, storage: { index_sha256: digest } },
+      }),
+    [`GET ${route}/overview`]: () =>
+      json({
+        start,
+        bars: 2000000,
+        strategy: portfolio,
+        benchmark: portfolio,
+        excess_total_return: "0",
+        first_fills: { fills: [fill] },
+      }),
+    [`GET ${route}/points/8100`]: () =>
+      json({ strategy: inspected, benchmark: inspected, bar: 8100 }),
+    [`GET ${route}/ledger`]: (request) => {
+      const query = new URL(request.url).searchParams;
+      return json(
+        query.get("table") === "trades"
+          ? { trades: [{ entry_bar: 4, exit_bar: 8, pnl: "17" }], timestamps: { 4: start, 8: end } }
+          : { fills: query.get("offset") === "25" ? [{ ...fill, side: "sell" }] : [] },
+      );
+    },
+  });
+  renderApp("/projects/p/backtests?run=run-1");
+  expect(await screen.findByText("buy")).toBeVisible();
+  expect(screen.queryByText("Export research package")).not.toBeInTheDocument();
+  expect(calls.some((r) => r.url.includes("/ledger"))).toBe(false);
+  expect(calls.some((r) => r.url.includes("/points/"))).toBe(false);
+  await user.type(screen.getByLabelText("Bar index"), "8100");
+  await user.click(screen.getByRole("button", { name: "Inspect bar" }));
+  expect(await screen.findByText(/Bar 8100 .* Cash 123/)).toBeVisible();
+  expect(
+    screen
+      .getAllByRole("slider")
+      .every((item) => item.getAttribute("aria-valuetext")?.includes(inspected.timestamp)),
+  ).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect(await screen.findByText("sell")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "trades (1)" }));
+  expect(await screen.findByRole("row", { name: `${start} ${end} 17` })).toBeVisible();
+  expect(calls.filter((r) => r.url.includes("/points/"))).toHaveLength(1);
+  expect(calls.some((r) => r.url.endsWith("/results"))).toBe(false);
 });

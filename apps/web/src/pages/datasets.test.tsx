@@ -113,6 +113,43 @@ it("keeps the mapping after a rejection and shows the imported version and gaps"
   expect(screen.getByText(detail.version.parquet_sha256)).toBeInTheDocument();
   const post = vi.mocked(fetch).mock.calls.findLast(([, init]) => init?.method === "POST");
   const form = post?.[1]?.body as FormData;
-  expect(JSON.parse(String(form.get("declaration")))).toEqual(declaration);
+  expect(JSON.parse(String(form.get("declaration")))).toEqual({
+    ...declaration,
+    source_format: "csv",
+  });
+  expect(
+    vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/datasets/version1")),
+  ).toBe(false);
   expect((form.get("file") as File).name).toBe("prices.csv");
+});
+
+it("accepts a large Parquet source and suggests its editable one-minute mapping", async () => {
+  const user = userEvent.setup();
+  mockApi({
+    "GET /api/v1/projects/p1": () => json({ name: "Study" }),
+    "GET /api/v1/projects/p1/datasets": () => json({ items: [] }),
+    "POST /api/v1/projects/p1/datasets": () =>
+      json({ error: { code: "invalid_ohlc", message: "Check price bounds." } }, 422),
+  });
+  renderApp("/projects/p1/datasets");
+  await user.click(await screen.findByRole("button", { name: "Import Parquet" }));
+  const file = new File(["PAR1"], "TEST_crypto_1m_2024-01-01.parquet");
+  Object.defineProperty(file, "size", { value: 104 * 1024 * 1024 });
+  await user.upload(screen.getByLabelText("Parquet file"), file);
+  expect(screen.getByLabelText("Symbol")).toHaveValue("TEST");
+  expect(screen.getByLabelText("Timeframe")).toHaveValue("1m");
+  expect(screen.getByLabelText("Time zone")).toHaveAttribute("readonly");
+  expect(screen.getByLabelText("Timestamp")).toHaveValue("time");
+  await user.type(screen.getByLabelText("Venue"), "spot");
+  await user.type(screen.getByLabelText("Source"), "local");
+  await user.type(screen.getByLabelText("License notes"), "private");
+  await user.click(screen.getByRole("button", { name: "Import dataset" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Check price bounds.");
+  const post = vi.mocked(fetch).mock.calls.findLast(([, init]) => init?.method === "POST");
+  const form = post?.[1]?.body as FormData;
+  expect(JSON.parse(String(form.get("declaration")))).toMatchObject({
+    source_format: "parquet",
+    timeframe: "1m",
+    columns: { timestamp: "time" },
+  });
 });

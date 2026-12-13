@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -39,15 +39,17 @@ def environment(work: Path) -> dict[str, str]:
 
 
 @contextmanager
-def application(browser: Browser, work: Path) -> Iterator[Page]:
+def application(
+    browser: Browser, work: Path, *, cli: Sequence[str] = CLI, ui: Path = UI
+) -> Iterator[Page]:
     command = [
-        *CLI,
+        *cli,
         "serve",
         "--port",
         "0",
         "--no-browser",
         "--ui-dir",
-        str(UI),
+        str(ui),
         "--data-dir",
         str(work / "local study"),
     ]

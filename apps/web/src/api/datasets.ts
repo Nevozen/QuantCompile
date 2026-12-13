@@ -22,6 +22,8 @@ export function useDataset(projectId: string, id: string) {
         signal,
       }),
     enabled: !!id,
+    // A version is immutable; the import response already includes its verified report.
+    staleTime: Infinity,
   });
 }
 

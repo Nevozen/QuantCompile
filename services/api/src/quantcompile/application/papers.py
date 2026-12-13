@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import PurePath
 from typing import Any, BinaryIO, Final
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from quantcompile.application.projects import get_project
@@ -62,18 +62,27 @@ def get_paper(session: Session, paper_id: str) -> Paper:
     return paper
 
 
-def extraction_of(session: Session, paper: Paper) -> Extraction:
-    job = session.get(Job, paper.extraction_job_id) if paper.extraction_job_id else None
+def _extraction(job: Job | None) -> Extraction:
     if job is None:
         return Extraction("not_started", None, None, None, None)
     return Extraction(job.state, job.id, job.error_code, job.error_message, job.milestone)
 
 
-def list_papers(session: Session, project_id: str) -> Sequence[Paper]:
+def extraction_of(session: Session, paper: Paper) -> Extraction:
+    return _extraction(
+        session.get(Job, paper.extraction_job_id) if paper.extraction_job_id else None
+    )
+
+
+def list_papers(session: Session, project_id: str) -> list[tuple[Paper, Extraction]]:
     get_project(session, project_id)
-    return session.scalars(
-        select(Paper).where(Paper.project_id == project_id).order_by(Paper.created_at.desc())
-    ).all()
+    rows = session.execute(
+        select(Paper, Job)
+        .outerjoin(Job, Job.id == Paper.extraction_job_id)
+        .where(Paper.project_id == project_id)
+        .order_by(Paper.created_at.desc())
+    )
+    return [(paper, _extraction(job)) for paper, job in rows]
 
 
 def import_paper(
@@ -165,10 +174,13 @@ def retry_extraction(workspace: Workspace, paper_id: str) -> Paper:
     return paper
 
 
-def list_pages(session: Session, paper_id: str) -> Sequence[PaperPage]:
+def list_pages(session: Session, paper_id: str) -> Sequence[tuple[int, str | None, list[str], int]]:
     get_paper(session, paper_id)
-    return session.scalars(
-        select(PaperPage).where(PaperPage.paper_id == paper_id).order_by(PaperPage.number)
+    # The page picker only needs the character count. Extraction already strips NULs.
+    return session.execute(
+        select(PaperPage.number, PaperPage.label, PaperPage.warnings, func.length(PaperPage.text))
+        .where(PaperPage.paper_id == paper_id)
+        .order_by(PaperPage.number)
     ).all()
 
 

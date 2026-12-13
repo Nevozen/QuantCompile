@@ -36,6 +36,7 @@ desktop.ini
 # Local QuantCompile data: user projects, raw market data and exports never belong in Git
 .quantcompile/
 /local-data/
+/test_data/
 /exports/
 
 # Untracked upstream snapshots, if someone places them inside the worktree by mistake

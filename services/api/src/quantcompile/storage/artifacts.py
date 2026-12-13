@@ -12,6 +12,7 @@ import os
 import re
 import tempfile
 from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Final
@@ -88,6 +89,32 @@ class ArtifactStore:
             atomic_write(target, [data])
         return StoredArtifact(digest, len(data))
 
+    @contextmanager
+    def staging_path(self) -> Iterator[Path]:
+        """A private output file also recognized by startup cleanup after a hard stop."""
+        reject_links(self.root, self._blobs)
+        self._blobs.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            dir=self._blobs, prefix=TEMP_PREFIX, delete_on_close=False
+        ) as staged:
+            staged.close()
+            yield Path(staged.name)
+
+    def put_staged(self, path: Path, max_bytes: int) -> StoredArtifact:
+        """Publish a completed, private scratch file on the workspace filesystem."""
+        reject_links(path.parent, path)
+        size = path.stat().st_size
+        if size > max_bytes:
+            raise ArtifactTooLargeError(max_bytes)
+        with path.open("r+b") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            os.fsync(stream.fileno())
+        target = self.path(digest)
+        if not self._stored(target):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            path.replace(target)
+        return StoredArtifact(digest, size)
+
     def put_stream(self, stream: BinaryIO, max_bytes: int) -> StoredArtifact:
         """Copy a stream into the store, hashing as it goes and stopping at ``max_bytes``."""
         reject_links(self.root, self._blobs)
@@ -124,11 +151,8 @@ class ArtifactStore:
         path = self.path(sha256)
         if not path.is_file():
             return False
-        digest = hashlib.sha256()
         with path.open("rb") as stream:
-            while chunk := stream.read(_CHUNK):
-                digest.update(chunk)
-        return digest.hexdigest() == sha256
+            return hashlib.file_digest(stream, "sha256").hexdigest() == sha256
 
     def _entries(self) -> Iterator[Path]:
         reject_links(self.root, self._blobs)

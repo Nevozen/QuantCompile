@@ -54,6 +54,41 @@ def _run(
     raise AssertionError("Run did not finish")
 
 
+def test_parquet_replay_needs_the_exact_external_source(
+    client: TestClient,
+    example_run: tuple[str, dict[str, str]],
+    workspace: Workspace,
+    tmp_path: Path,
+) -> None:
+    runs, request = example_run
+    datasets = runs.removesuffix("/runs") + "/datasets"
+    [example] = client.get(datasets).json()["items"]
+    source = workspace.artifacts.path(example["parquet_sha256"])
+    with source.open("rb") as stream:
+        imported = client.post(
+            datasets,
+            files={"file": ("source.parquet", stream)},
+            data={"declaration": json.dumps({**example["declaration"], "license": "CC0"})},
+        )
+    assert imported.status_code == 201
+    inputs = {
+        **request,
+        "dataset_id": imported.json()["version"]["id"],
+        "start": "2020-03-01T00:00:00Z",
+    }
+    url, run = _run(client, (runs, inputs), "Hold out the last year")
+    options = {"results_sha256": run["manifest"]["results_sha256"]}
+    denied = client.post(
+        url, json={**options, "include_dataset": True, "redistribution_confirmed": True}
+    )
+    assert denied.status_code == 422
+    archive = tmp_path / "research.zip"
+    archive.write_bytes(client.post(url, json=options).content)
+    args = ["verify", str(archive), "--replay", "--parquet"]
+    assert main([*args, str(source)]) == 0
+    assert main([*args, str(EXAMPLE)]) != 0
+
+
 def test_clean_replay_includes_all_scenarios_and_no_private_workspace(
     client: TestClient,
     example_run: tuple[str, dict[str, str]],

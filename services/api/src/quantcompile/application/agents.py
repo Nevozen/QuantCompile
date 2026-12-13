@@ -79,8 +79,8 @@ def _inputs(workspace: Workspace, project: str, bound: AgentInput) -> dict[str, 
         run = runs.get_run(session, project, bound.target_id)
         if run.state == "failed":
             return {"failure": run.error_code}
-        portfolio = json.loads(runs.results(workspace, run))["strategy"]
-        return {"warnings": len(portfolio["warnings"])}
+        _, warnings = runs.agent_metrics(workspace, run)
+        return {"warnings": warnings}
 
 
 def handler(workspace: Workspace) -> Handler:

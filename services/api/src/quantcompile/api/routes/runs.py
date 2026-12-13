@@ -1,11 +1,14 @@
 """Preview, authorize and inspect immutable backtest attempts."""
 
 from fastapi import APIRouter, Query, Request, Response, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from quantcompile.api import schemas
 from quantcompile.api.dependencies import SessionDep, WorkspaceDep
 from quantcompile.application import exports, runs
+from quantcompile.backtesting.frames import Side
+from quantcompile.backtesting.indexed import Ledger, LogPage, Overview, PointPair
 from quantcompile.backtesting.models import Results
 from quantcompile.backtesting.plans import RunApproval, RunManifest, RunPlan, RunPreview, RunRequest
 from quantcompile.persistence.models import Job
@@ -69,8 +72,39 @@ def read_backtest(project_id: str, run_id: str, session: SessionDep) -> Backtest
 def read_results(
     project_id: str, run_id: str, session: SessionDep, workspace: WorkspaceDep
 ) -> Response:
-    data = runs.results(workspace, runs.get_run(session, project_id, run_id))
-    return Response(data, media_type="application/json")
+    data = runs.result_body(workspace, runs.get_run(session, project_id, run_id))
+    if isinstance(data, bytes):
+        return Response(data, media_type="application/json")
+    return StreamingResponse(data, media_type="application/json")
+
+
+@router.get("/{run_id}/overview")
+def read_overview(
+    project_id: str, run_id: str, session: SessionDep, workspace: WorkspaceDep
+) -> Overview:
+    return runs.archive(workspace, runs.get_run(session, project_id, run_id)).overview()
+
+
+@router.get("/{run_id}/points/{bar}")
+def read_point(
+    project_id: str, run_id: str, bar: int, session: SessionDep, workspace: WorkspaceDep
+) -> PointPair:
+    return runs.archive(workspace, runs.get_run(session, project_id, run_id)).point(bar)
+
+
+@router.get("/{run_id}/ledger")
+def read_log(
+    project_id: str,
+    run_id: str,
+    session: SessionDep,
+    workspace: WorkspaceDep,
+    side: Side,
+    table: Ledger,
+    offset: int = Query(0, ge=0),
+) -> LogPage:
+    return runs.archive(workspace, runs.get_run(session, project_id, run_id)).ledger(
+        side, table, offset
+    )
 
 
 @router.post(

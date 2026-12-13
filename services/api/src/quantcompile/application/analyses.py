@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any, Final, Literal
 
 from sqlalchemy import func, select, update
@@ -19,9 +19,20 @@ from quantcompile_contracts.specification import Issue, canonical_json
 MAX_DOCUMENT_BYTES: Final = 1024 * 1024
 
 
-def paper_pages(session: Session, paper: Paper) -> dict[int, PageText]:
-    pages = session.scalars(select(PaperPage).where(PaperPage.paper_id == paper.id))
-    return {page.number: PageText(page.number, page.label, page.text) for page in pages}
+def check_paper_evidence(
+    session: Session, paper: Paper, locations: Sequence[tuple[str, Mapping[str, Any]]]
+) -> list[Issue]:
+    if not locations:
+        return []
+    count = paper.page_count or 0
+    cited = {item["page"] for _, item in locations if 1 <= item["page"] <= count}
+    rows = session.execute(
+        select(PaperPage.number, PaperPage.label, PaperPage.text).where(
+            PaperPage.paper_id == paper.id, PaperPage.number.in_(cited)
+        )
+    )
+    pages = {number: PageText(number, label, text) for number, label, text in rows}
+    return check_evidence(locations, pages, page_count=count)
 
 
 def require_document_size(content: Any) -> bytes:
@@ -55,7 +66,7 @@ def check_analysis(session: Session, paper: Paper, content: Any) -> list[Issue]:
     issues = extraction_issues(session, paper)
     if issues:
         return issues
-    return check_evidence(contract.evidence_locations(content), paper_pages(session, paper))
+    return check_paper_evidence(session, paper, contract.evidence_locations(content))
 
 
 def get_analysis(session: Session, analysis_id: str) -> Analysis:

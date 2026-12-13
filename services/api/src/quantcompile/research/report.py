@@ -27,6 +27,7 @@ from this archive. Use a trusted installation matching environment.lock.
     uv run quantcompile verify research.zip
     uv run quantcompile verify research.zip --replay
     uv run quantcompile verify research.zip --replay --csv original.csv
+    uv run quantcompile verify research.zip --replay --parquet original.parquet
 
 Check the whole ZIP's SHA-256 against a separately obtained value with --sha256 HEX.
 Internal checksums alone do not establish authenticity. Replay uses only the exact
@@ -38,9 +39,9 @@ trades.csv and fills.csv. See validation.json for separate chronological results
 not_run. Run inputs and exposure are in run-config.json. Numerical return, drawdown and
 win-rate metrics are fractions, not percentages. Times and bar opens are UTC.
 
-The PDF and original CSV are not redistributed. The specification contains cited
+The PDF and original market data are not redistributed. The specification contains cited
 excerpts. If dataset.csv is present it contains all normalized OHLCV bars, not extra
-input columns. Otherwise obtain the exact original CSV from the source in
+input columns. Otherwise obtain the exact original CSV or Parquet file from the source in
 dataset-manifest.json. For the example use fixtures/datasets/synthetic/syn-usd-1d.csv.
 Review data rights before sharing, including rights to derived values and quotations.
 LICENSE.txt applies to the QuantCompile example code and bundled synthetic data only,
@@ -184,7 +185,7 @@ def render(
         ),
         "Normalized bars included."
         if included
-        else "Dataset omitted. Supply the original CSV matching the recorded SHA-256 to replay.",
+        else "Dataset omitted. Supply the original data matching the recorded SHA-256 to replay.",
         "",
         "## Engine computation: full window",
         "",

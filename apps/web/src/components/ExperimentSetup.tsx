@@ -2,12 +2,16 @@ import { useState } from "react";
 
 import type { Schemas } from "../api/client";
 import type { Protocol } from "../api/runs";
+import { utcBar } from "../lib/format";
 import { Field, Select, TextArea, TextInput } from "./ui";
 
 type Claim = Schemas["PaperClaim-Input"];
 const conditions = ["market", "data", "period", "costs", "methodology"] as const;
 
-export function experimentInput(form: FormData): Schemas["Experiment-Input"] | null {
+export function experimentInput(
+  form: FormData,
+  fraction: string,
+): Schemas["Experiment-Input"] | null {
   if (!form.has("validate")) return null;
   const read = (key: string) => String(form.get(key) ?? "").trim();
   const match = (key: string) => {
@@ -30,7 +34,7 @@ export function experimentInput(form: FormData): Schemas["Experiment-Input"] | n
     : null;
   return {
     hypothesis: read("hypothesis"),
-    holdout_start: new Date(`${read("holdout")}Z`).toISOString(),
+    holdout_start: utcBar(read("holdout"), fraction),
     claim,
   };
 }

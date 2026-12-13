@@ -1,13 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { Schemas } from "../api/client";
-import { type Scenario, useResults } from "../api/runs";
+import { type Scenario, useLedger, useResults, useRunPoint } from "../api/runs";
 import { ErrorState, LoadingState } from "./states";
-import { Button, Section } from "./ui";
+import { Button, Section, TextInput } from "./ui";
 
-type Portfolio = Schemas["Portfolio"];
-type Results = Schemas["Results"];
+type Results = Schemas["Results"] | Schemas["Overview"];
 type Point = Schemas["Point"];
+type ViewProps = { project: string; id: string; results: Results };
+
+function count(portfolio: Results["strategy"], table: Schemas["Ledger"]) {
+  return "counts" in portfolio ? portfolio.counts[table]! : portfolio[table].length;
+}
 
 const decimal = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
 const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 2 });
@@ -93,21 +97,98 @@ function extrema(points: Point[], key: "equity" | "drawdown") {
     indices.add(low);
     indices.add(high);
   }
-  return [...indices].sort((a, b) => a - b).map((i) => points[i]!);
+  return [...indices]
+    .sort((a, b) => a - b)
+    .map((i): [number, number] => [Date.parse(points[i]!.timestamp), Number(points[i]![key])]);
 }
 
-function Curve({ results, field }: { results: Results; field: "equity" | "drawdown" }) {
-  const [cursor, setCursor] = useState(results.strategy.points.length - 1);
+function Charts({ results, project, id }: ViewProps) {
+  const indexed = "bars" in results;
+  const last = (indexed ? results.bars : results.strategy.points.length) - 1;
+  const [cursor, setCursor] = useState(last);
+  const [settled, setSettled] = useState(last);
+  useEffect(() => {
+    if (!indexed || cursor === last) return;
+    const timer = window.setTimeout(() => setSettled(cursor), 90);
+    return () => window.clearTimeout(timer);
+  }, [cursor, indexed, last]);
+  const query = useRunPoint(
+    project,
+    id,
+    indexed && cursor !== last && settled === cursor ? cursor : null,
+  );
+  const selected = !indexed
+    ? { strategy: results.strategy.points[cursor]!, benchmark: results.benchmark.points[cursor]! }
+    : cursor === last
+      ? { strategy: results.strategy.final, benchmark: results.benchmark.final }
+      : query.data;
+  return (
+    <>
+      {indexed && (
+        <form
+          className="flex flex-wrap items-center gap-2 text-sm"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setCursor(Number(new FormData(event.currentTarget).get("bar")));
+          }}
+        >
+          <label className="flex items-center gap-2">
+            Bar index
+            <span className="w-32">
+              <TextInput
+                type="number"
+                name="bar"
+                min={0}
+                max={last}
+                step={1}
+                required
+                placeholder={String(cursor)}
+              />
+            </span>
+          </label>
+          <Button type="submit">Inspect bar</Button>
+          <span className="text-xs text-zinc-500">0 to {last.toLocaleString()} / UTC</span>
+        </form>
+      )}
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+        {(["equity", "drawdown"] as const).map((field) => (
+          <Curve key={field} {...{ results, field, cursor, setCursor, selected, last }} />
+        ))}
+      </div>
+      {query.error && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
+    </>
+  );
+}
+
+function Curve({
+  results,
+  field,
+  cursor,
+  setCursor,
+  selected,
+  last,
+}: {
+  results: Results;
+  field: "equity" | "drawdown";
+  cursor: number;
+  setCursor: (bar: number) => void;
+  selected: Pick<Schemas["PointPair"], "strategy" | "benchmark"> | undefined;
+  last: number;
+}) {
   const drawdown = field === "drawdown";
   const data = useMemo(() => {
-    const points = results.strategy.points;
-    const start = Date.parse(points[0]!.timestamp);
-    const elapsed = Date.parse(points.at(-1)!.timestamp) - start;
-    const x = (point: Point) => 85 + ((Date.parse(point.timestamp) - start) * 701) / elapsed;
+    const start = "bars" in results ? results.start : results.strategy.points[0]!.timestamp;
+    const end =
+      "bars" in results
+        ? results.strategy.final.timestamp
+        : results.strategy.points.at(-1)!.timestamp;
+    const origin = Date.parse(start);
+    const elapsed = Date.parse(end) - origin;
+    const x = (time: number) => 85 + ((time - origin) * 701) / elapsed;
     const series = [results.strategy, results.benchmark].map((portfolio) =>
-      extrema(portfolio.points, field),
+      "points" in portfolio ? extrema(portfolio.points, field) : portfolio[field],
     );
-    const values = series.flat().map((point) => Number(point[field]));
+    const values = series.flat().map(([, value]) => value);
     const low = drawdown ? 0 : Math.min(...values);
     const high = Math.max(...values);
     const y = (amount: number) => {
@@ -115,24 +196,26 @@ function Curve({ results, field }: { results: Results; field: "equity" | "drawdo
       return 14 + (drawdown ? ratio : 1 - ratio) * 169;
     };
     const lines = series.map((points) =>
-      points
-        .map((point) => `${x(point).toFixed(2)},${y(Number(point[field])).toFixed(2)}`)
-        .join(" "),
+      points.map(([time, value]) => `${x(time).toFixed(2)},${y(value).toFixed(2)}`).join(" "),
     );
-    return { lines, x, y, ticks: high === low ? [low] : [low, (low + high) / 2, high] };
+    return { lines, x, y, start, end, ticks: high === low ? [low] : [low, (low + high) / 2, high] };
   }, [drawdown, field, results]);
-  const point = results.strategy.points[cursor]!;
-  const comparison = results.benchmark.points[cursor]!;
+  const point = selected?.strategy;
+  const comparison = selected?.benchmark;
+  const marker = point && data.x(Date.parse(point.timestamp));
   const label = drawdown ? "Drawdown from peak" : "Equity at close";
   return (
     <Section title={label}>
       <div className="flex flex-wrap justify-between gap-2 text-xs tabular-nums">
-        <span>{point.timestamp}</span>
-        <span className="font-medium text-sky-800 dark:text-sky-300">
-          Strategy {number(point[field], drawdown)}
+        <span>{point?.timestamp ?? `Bar ${cursor}`}</span>
+        <span className="font-medium text-sky-800 dark:text-sky-300" title={point?.[field]}>
+          Strategy {point ? number(point[field], drawdown) : "..."}
         </span>
-        <span className="font-medium text-amber-800 dark:text-amber-300">
-          Buy &amp; hold {number(comparison[field], drawdown)}
+        <span
+          className="font-medium text-amber-800 dark:text-amber-300"
+          title={comparison?.[field]}
+        >
+          Buy &amp; hold {comparison ? number(comparison[field], drawdown) : "..."}
         </span>
       </div>
       <svg
@@ -173,30 +256,29 @@ function Curve({ results, field }: { results: Results; field: "equity" | "drawdo
           strokeWidth="2.25"
           className="text-sky-700 dark:text-sky-300"
         />
-        <line
-          x1={data.x(point)}
-          x2={data.x(point)}
-          y1="8"
-          y2="188"
-          stroke="currentColor"
-          opacity=".55"
-        />
+        {marker !== undefined && (
+          <line x1={marker} x2={marker} y1="8" y2="188" stroke="currentColor" opacity=".55" />
+        )}
       </svg>
       <input
         aria-label={`Inspect ${label.toLowerCase()}`}
-        aria-valuetext={`${point.timestamp}, strategy ${point[field]}, benchmark ${comparison[field]}`}
+        aria-valuetext={
+          point && comparison
+            ? `${point.timestamp}, strategy ${point[field]}, benchmark ${comparison[field]}`
+            : `Bar ${cursor}`
+        }
         className="w-full accent-sky-700"
         type="range"
         min={0}
-        max={results.strategy.points.length - 1}
+        max={last}
         value={cursor}
         onChange={(event) => setCursor(Number(event.target.value))}
       />
       <div className="flex justify-between gap-2 text-xs text-zinc-500">
-        <span>{results.strategy.points[0]!.timestamp.slice(0, 10)}</span>
-        <span>{results.strategy.points.at(-1)!.timestamp.slice(0, 10)}</span>
+        <span>{data.start.slice(0, 10)}</span>
+        <span>{data.end.slice(0, 10)}</span>
       </div>
-      {!drawdown && (
+      {!drawdown && point && (
         <p className="mt-2 text-xs tabular-nums">
           Bar {cursor} / Cash {number(point.cash)} / Units {number(point.position)} /{" "}
           {point.entry ? "Enter" : point.exit ? "Exit" : "No signal"}
@@ -212,16 +294,27 @@ const tables = {
   warnings: ["Bar open (UTC)", "Warning"],
 };
 
-function Ledger({ results }: { results: Results }) {
+function Ledger({ project, id, results }: ViewProps) {
   const [book, setBook] = useState<"strategy" | "benchmark">("strategy");
   const [table, setTable] = useState<keyof typeof tables>("fills");
   const [offset, setOffset] = useState(0);
-  const portfolio: Portfolio = results[book];
-  const count = portfolio[table].length;
-  const rows =
-    table === "fills"
-      ? portfolio.fills
-          .slice(offset, offset + 25)
+  const portfolio = results[book];
+  const total = count(portfolio, table);
+  const local = "points" in portfolio;
+  const initial =
+    "bars" in results && book === "strategy" && table === "fills" && offset === 0
+      ? results.first_fills
+      : null;
+  const query = useLedger(project, id, book, table, offset, !local && !initial && total > 0);
+  const page = local ? portfolio : (initial ?? query.data);
+  const first = local ? offset : 0;
+  const timestamp = (bar: number) =>
+    local ? portfolio.points[bar]!.timestamp : query.data?.timestamps[bar];
+  const rows = !page
+    ? []
+    : table === "fills"
+      ? page.fills
+          .slice(first, first + 25)
           .map((f) => [
             f.timestamp,
             f.side,
@@ -232,19 +325,12 @@ function Ledger({ results }: { results: Results }) {
             number(f.slippage_cost),
           ])
       : table === "trades"
-        ? portfolio.trades
-            .slice(offset, offset + 25)
-            .map((t) => [
-              portfolio.points[t.entry_bar]!.timestamp,
-              portfolio.points[t.exit_bar]!.timestamp,
-              number(t.pnl),
-            ])
-        : portfolio.warnings
-            .slice(offset, offset + 25)
-            .map((notice) => [
-              portfolio.points[notice.bar]!.timestamp,
-              notice.code.replaceAll("_", " "),
-            ]);
+        ? page.trades
+            .slice(first, first + 25)
+            .map((t) => [timestamp(t.entry_bar), timestamp(t.exit_bar), number(t.pnl)])
+        : page.warnings
+            .slice(first, first + 25)
+            .map((notice) => [timestamp(notice.bar), notice.code.replaceAll("_", " ")]);
   return (
     <Section title="Execution log">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -270,11 +356,15 @@ function Ledger({ results }: { results: Results }) {
               setOffset(0);
             }}
           >
-            {key} ({portfolio[key].length})
+            {key} ({count(portfolio, key)})
           </Button>
         ))}
       </div>
-      {count ? (
+      {query.error ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : total && !page ? (
+        <LoadingState label={`Reading ${table}...`} />
+      ) : total ? (
         <>
           <div className="overflow-auto">
             <table className="w-full text-left text-sm whitespace-nowrap tabular-nums">
@@ -300,13 +390,13 @@ function Ledger({ results }: { results: Results }) {
               </tbody>
             </table>
           </div>
-          {count > 25 && (
+          {total > 25 && (
             <div className="mt-2 flex items-center gap-2 text-xs">
               <Button disabled={!offset} onClick={() => setOffset(offset - 25)}>
                 Previous
               </Button>
-              {offset + 1} to {offset + rows.length} of {count}
-              <Button disabled={offset + 25 >= count} onClick={() => setOffset(offset + 25)}>
+              {offset + 1} to {offset + rows.length} of {total}
+              <Button disabled={offset + 25 >= total} onClick={() => setOffset(offset + 25)}>
                 Next
               </Button>
             </div>
@@ -323,17 +413,19 @@ export function RunResults({
   project,
   id,
   scenario,
+  indexed = false,
 }: {
   project: string;
   id: string;
   scenario?: Scenario | undefined;
+  indexed?: boolean;
 }) {
-  const query = useResults(project, id, scenario);
+  const query = useResults(project, id, scenario, indexed);
   if (query.isPending) return <LoadingState label="Verifying results..." />;
   if (query.isError) return <ErrorState error={query.error} />;
   const results = query.data;
   const portfolio = results.strategy;
-  const end = portfolio.points.at(-1)!;
+  const end = "points" in portfolio ? portfolio.points.at(-1)! : portfolio.final;
   return (
     <div className="min-w-0 space-y-4">
       <dl className="grid grid-cols-2 gap-4 border-y border-zinc-200 py-4 sm:grid-cols-4 dark:border-zinc-800">
@@ -356,16 +448,13 @@ export function RunResults({
         {Number(end.position)
           ? `Open position at end: ${number(end.position)} units, marked at close.`
           : "Flat at the end."}{" "}
-        {portfolio.warnings.length} strategy warnings. Bar fills are estimates and assume liquidity.
-        Gaps are not filled.
-        {portfolio.points.length > 600 &&
+        {count(portfolio, "warnings")} strategy warnings. Bar fills are estimates and assume
+        liquidity. Gaps are not filled.
+        {("bars" in results || results.strategy.points.length > 600) &&
           " Plots retain bucket extremes; use the sliders to inspect every bar."}
       </p>
-      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-        <Curve results={results} field="equity" />
-        <Curve results={results} field="drawdown" />
-      </div>
-      <Ledger results={results} />
+      <Charts results={results} project={project} id={id} />
+      <Ledger results={results} project={project} id={id} />
       <Performance results={results} />
     </div>
   );

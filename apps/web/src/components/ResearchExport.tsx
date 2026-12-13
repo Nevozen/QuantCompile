@@ -12,6 +12,7 @@ interface Props {
 }
 
 export function ResearchExport({ plan, manifest }: Props) {
+  const parquet = plan.dataset.source_format === "parquet";
   const [include, setInclude] = useState(false);
   const [rights, setRights] = useState(false);
   const filename = `research-${manifest.run_id}.zip`;
@@ -40,26 +41,30 @@ export function ResearchExport({ plan, manifest }: Props) {
           Includes the strategy source, specification with cited excerpts, notes, data provenance,
           engine results,{" "}
           {manifest.validation ? "validation report" : "validation status (not run)"} and checksums
-          for this attempt. No PDF, original CSV or agent history. Derived portfolios and fills can
-          reveal prices. Review your right to share all contents.
+          for this attempt. No PDF, original market data or agent history. Derived portfolios and
+          fills can reveal prices. Review your right to share all contents.
         </p>
         <p className="break-words">
-          Dataset license: {plan.dataset.license}. Only public domain, CC0 and the bundled MIT
-          example can include bars.
+          Dataset license: {plan.dataset.license}.{" "}
+          {parquet
+            ? "Keep the original Parquet separately for replay. It is not included in the ZIP."
+            : "Only public domain, CC0 and the bundled MIT example can include bars."}
         </p>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={include}
-            disabled={download.isPending}
-            onChange={(event) => {
-              setInclude(event.target.checked);
-              setRights(false);
-              download.reset();
-            }}
-          />
-          Include all normalized OHLCV bars
-        </label>
+        {!parquet && (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={include}
+              disabled={download.isPending}
+              onChange={(event) => {
+                setInclude(event.target.checked);
+                setRights(false);
+                download.reset();
+              }}
+            />
+            Include all normalized OHLCV bars
+          </label>
+        )}
         {include && (
           <label className="flex items-center gap-2">
             <input
@@ -94,7 +99,7 @@ export function ResearchExport({ plan, manifest }: Props) {
             </p>
             <p>
               {plan.runtime === "builtin_sma"
-                ? `Add --replay${download.variables.include_dataset ? "" : " --csv PATH (original CSV)"} to recompute.`
+                ? `Add --replay${download.variables.include_dataset ? "" : parquet ? " --parquet PATH (original Parquet)" : " --csv PATH (original CSV)"} to recompute.`
                 : "Custom code requires review and isolation in the application. ZIP verification does not run it."}
             </p>
           </div>

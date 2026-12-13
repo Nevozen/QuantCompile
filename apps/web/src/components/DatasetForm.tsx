@@ -11,16 +11,25 @@ const columns = ["timestamp", "open", "high", "low", "close", "volume"] as const
 
 export function DatasetForm({
   projectId,
+  format,
   onClose,
   onImported,
 }: {
   projectId: string;
+  format: "csv" | "parquet";
   onClose: () => void;
   onImported: (id: string) => void;
 }) {
   const upload = useImportDataset(projectId);
   const [file, setFile] = useState<File>();
-  const tooLarge = !!file && file.size > 10 * 1024 * 1024;
+  const [symbol, setSymbol] = useState<string>();
+  const [timeframe, setTimeframe] = useState<string>();
+  const parquet = format === "parquet";
+  const label = parquet ? "Parquet" : "CSV";
+  const limit = parquet ? 128 : 10;
+  const tooLarge = !!file && file.size > limit * 1024 * 1024;
+  const hints = parquet ? file?.name.replace(/\.parquet$/i, "").split("_") : undefined;
+  const interval = intervals.find((value) => hints?.includes(value));
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,6 +37,7 @@ export function DatasetForm({
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name)).trim();
     const declaration: Declaration = {
+      source_format: format,
       symbol: text("symbol"),
       venue: text("venue"),
       timezone: text("timezone"),
@@ -52,25 +62,43 @@ export function DatasetForm({
       <form onSubmit={submit}>
         <fieldset className="min-w-0 space-y-5" disabled={upload.isPending}>
           <Field
-            label="CSV file"
-            hint="UTF-8, comma-separated. Up to 10 MiB and 100,000 bars."
-            error={tooLarge ? "Choose a CSV no larger than 10 MiB." : undefined}
+            label={`${label} file`}
+            hint={
+              parquet
+                ? "Sorted UTC timestamps and numeric OHLCV. Up to 128 MiB and 3,000,000 bars."
+                : "UTF-8, comma-separated. Up to 10 MiB and 100,000 bars."
+            }
+            error={tooLarge ? `Choose a ${label} file no larger than ${limit} MiB.` : undefined}
           >
             {(id, hint) => (
               <TextInput
                 id={id}
                 aria-describedby={hint}
                 type="file"
-                accept=".csv,text/csv"
+                accept={parquet ? ".parquet,application/vnd.apache.parquet" : ".csv,text/csv"}
                 aria-required
                 onChange={(event) => setFile(event.target.files?.[0])}
               />
             )}
           </Field>
+          {interval && (
+            <p className="text-xs text-zinc-500">
+              Check the symbol and timeframe suggested by the filename. Enter the actual trading
+              venue and source.
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Symbol">
               {(id) => (
-                <TextInput id={id} name="symbol" placeholder="SYN/USD" maxLength={128} required />
+                <TextInput
+                  id={id}
+                  name="symbol"
+                  placeholder={parquet ? "BTCUSDT" : "SYN/USD"}
+                  value={symbol ?? (interval && hints?.[0]) ?? ""}
+                  onChange={(event) => setSymbol(event.target.value)}
+                  maxLength={128}
+                  required
+                />
               )}
             </Field>
             <Field label="Venue">
@@ -80,26 +108,42 @@ export function DatasetForm({
             </Field>
             <Field label="Timeframe">
               {(id) => (
-                <Select id={id} name="timeframe" defaultValue="1d">
+                <Select
+                  id={id}
+                  name="timeframe"
+                  value={timeframe ?? interval ?? "1d"}
+                  onChange={(event) => setTimeframe(event.target.value)}
+                >
                   {intervals.map((value) => (
                     <option key={value}>{value}</option>
                   ))}
                 </Select>
               )}
             </Field>
-            <Field label="Time zone" hint="IANA name, e.g. Asia/Jakarta">
+            <Field
+              label="Time zone"
+              hint={parquet ? "Parquet timestamps must be UTC." : "IANA name, e.g. Asia/Jakarta"}
+            >
               {(id, hint) => (
                 <TextInput
                   id={id}
                   aria-describedby={hint}
                   name="timezone"
+                  readOnly={parquet}
                   defaultValue="UTC"
                   maxLength={128}
                   required
                 />
               )}
             </Field>
-            <Field label="Timestamps" hint="ISO 8601. A close is the exclusive end.">
+            <Field
+              label="Timestamps"
+              hint={
+                parquet
+                  ? "A close is the exclusive end."
+                  : "ISO 8601. A close is the exclusive end."
+              }
+            >
               {(id, hint) => (
                 <Select id={id} aria-describedby={hint} name="convention">
                   <option value="bar_open">Bar open</option>
@@ -135,21 +179,30 @@ export function DatasetForm({
           <fieldset>
             <legend className="text-sm font-semibold">Column mapping</legend>
             <p className="my-2 text-sm text-zinc-500">
-              Enter the exact CSV header for each field. Other columns are ignored.
+              Enter the exact column name for each field. Other columns are ignored.
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
               {columns.map((key) => (
                 <Field key={key} label={key[0]!.toUpperCase() + key.slice(1)}>
                   {(id) => (
-                    <TextInput id={id} name={key} defaultValue={key} maxLength={128} required />
+                    <TextInput
+                      id={id}
+                      name={key}
+                      defaultValue={parquet && key === "timestamp" ? "time" : key}
+                      maxLength={128}
+                      required
+                    />
                   )}
                 </Field>
               ))}
             </div>
           </fieldset>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Each import saves a new version and the original CSV locally. Bars are sorted by UTC
-            open time. Missing bars are reported, never filled.
+            Each import saves a new version and the original {label} locally.{" "}
+            {parquet
+              ? "Use ascending timestamps. Floating-point values are read as round-trip decimals."
+              : "Bars are sorted by UTC open time."}{" "}
+            Missing bars are reported, never filled.
           </p>
           {upload.error && <ErrorState error={upload.error} />}
           <div className="flex justify-end gap-2">
@@ -159,7 +212,7 @@ export function DatasetForm({
               type="submit"
               disabled={!file || tooLarge || upload.isPending}
             >
-              {upload.isPending ? "Validating CSV..." : "Import dataset"}
+              {upload.isPending ? `Validating ${label}...` : "Import dataset"}
             </Button>
           </div>
         </fieldset>

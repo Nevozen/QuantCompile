@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
 from datetime import UTC
 from decimal import Decimal, localcontext
 
@@ -13,7 +12,7 @@ from sqlalchemy.orm import Session
 from quantcompile.application import papers, strategies
 from quantcompile.backtesting.models import ACCOUNTING
 from quantcompile.backtesting.plans import RunPlan
-from quantcompile.datasets.models import Bar
+from quantcompile.datasets.reader import Timeline
 from quantcompile.errors import InvalidRequestError
 from quantcompile.persistence.models import Job
 from quantcompile.validation.models import Costs, Experiment, PaperClaim, Protocol
@@ -56,20 +55,20 @@ def _exposed(session: Session, plan: RunPlan, experiment: Experiment) -> bool:
     return False
 
 
-def freeze(session: Session, plan: RunPlan, bars: Sequence[Bar], request: Experiment) -> Protocol:
+def freeze(session: Session, plan: RunPlan, timeline: Timeline, request: Experiment) -> Protocol:
     if request.claim:
         _verify_claim(session, plan, request.claim)
-    return derive(plan, bars, request, prior_exposure=_exposed(session, plan, request))
+    return derive(plan, timeline, request, prior_exposure=_exposed(session, plan, request))
 
 
 def derive(
-    plan: RunPlan, bars: Sequence[Bar], request: Experiment, *, prior_exposure: bool
+    plan: RunPlan, timeline: Timeline, request: Experiment, *, prior_exposure: bool
 ) -> Protocol:
     start = request.holdout_start.astimezone(UTC)
-    split = next((i for i, bar in enumerate(bars) if bar.timestamp == start), -1)
+    rows, split, development_end = timeline
     policy = plan.execution
     warmup = policy.warmup_bars
-    if split < warmup + 2 or len(bars) - split < 2:
+    if split < warmup + 2 or rows - split < 2 or development_end is None:
         raise InvalidRequestError(
             "invalid_split",
             "Choose an existing holdout bar open with two development bars after warm-up "
@@ -89,10 +88,10 @@ def derive(
         ]
     return Protocol(
         experiment=request.model_copy(update={"holdout_start": start}),
-        development_end=bars[split - 1].timestamp,
+        development_end=development_end,
         development_bars=split,
-        holdout_bars=len(bars) - split,
+        holdout_bars=rows - split,
         prior_exposure=prior_exposure,
         grid=grid,
-        prefixes=sorted({(warmup + split) // 2, split, (split + len(bars)) // 2, len(bars) - 1}),
+        prefixes=sorted({(warmup + split) // 2, split, (split + rows) // 2, rows - 1}),
     )

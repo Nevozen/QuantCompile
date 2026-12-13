@@ -141,6 +141,8 @@ describe("settings", () => {
             max_pdf_pages: 1000,
             max_csv_bytes: 10485760,
             max_csv_rows: 100000,
+            max_parquet_bytes: 134217728,
+            max_parquet_rows: 3000000,
           },
         }),
     });
@@ -149,6 +151,7 @@ describe("settings", () => {
     expect(screen.getByText(/works in manual mode/i)).toBeInTheDocument();
     expect(await screen.findByText(/Node runtime found/)).toBeInTheDocument();
     expect(screen.getByText("50 MiB")).toBeInTheDocument();
+    expect(screen.getByText("128 MiB")).toBeInTheDocument();
     expect(await screen.findByText("docker pull pinned")).toBeInTheDocument();
   });
 });

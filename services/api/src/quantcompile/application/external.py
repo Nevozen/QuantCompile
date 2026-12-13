@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -198,14 +197,8 @@ def _execute(session: Session, workspace: Workspace, grant: Grant, call: Call) -
         }
     if call.tool == "get_backtest_results" and scope.run_id:
         job = runs.get_run(session, project, scope.run_id)
-        raw = runs.results(workspace, job)
-        result = json.loads(raw)
-        return {
-            "results_sha256": hashlib.sha256(raw).hexdigest(),
-            "strategy": result["strategy"]["metrics"],
-            "benchmark": result["benchmark"]["metrics"],
-            "warning_codes": sorted({item["code"] for item in result["strategy"]["warnings"]}),
-        }
+        metrics, _ = runs.agent_metrics(workspace, job)
+        return metrics
     if call.tool.startswith("propose_") or call.tool == "submit_strategy_spec":
         return _propose(session, grant, call)
     raise _denied()

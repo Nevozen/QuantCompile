@@ -37,7 +37,7 @@ uv run --locked quantcompile serve --data-dir "$env:LOCALAPPDATA\QuantCompile-De
 Windows x64 is the primary local target. Ubuntu x64 runs the same web and Python
 checks in CI; use the same commands in a shell, replacing `Set-Location` with `cd`.
 macOS is unverified, including worker memory limits. Do not assume Windows or Linux
-isolation guarantees there. The desktop distribution is separate from this checklist.
+isolation guarantees there.
 
 ## First run without AI
 
@@ -77,7 +77,7 @@ executes archived code. See [research packages](research-packages.md).
 | No text, invalid columns or blocked approval | Use a text-based PDF and unmodified example CSV first. Inspect the page references, missing fields and pending assumptions before saving a new revision. |
 | Edited Python cannot run | Check **Settings / Strategy isolation**. A local Linux Docker engine with the specified image is required. Do not bypass it. |
 | No agent response | Manual mode needs no agent. The fixture uses Node, not inference. External clients handle their own authentication, cost, connectivity and permissions. See [tested paths](external-agents.md); Claude is not verified. |
-| Verification disagrees | Check the ZIP hash, original CSV bytes and locked versions. Do not edit the package or use a re-saved spreadsheet. |
+| Verification disagrees | Check the ZIP hash, original CSV or Parquet bytes and locked versions. Do not edit the package or re-save the dataset. |
 
 ## Installed-app gate
 
@@ -107,12 +107,14 @@ workspace, no provider variables and an unavailable Docker endpoint. Only the te
 harness has Playwright. It rejects outbound page requests, imports a PDF and CSV from
 scratch, checks evidence and reviews, exercises local proposals in another project,
 downloads and replays both package layouts, and restarts to compare success and
-rejection. The harness checks cross-project exposure, desktop and narrow layouts.
+rejection. The harness checks cross-project exposure and wide and narrow browser layouts.
 Installing the browser is a separate network step, not part of the offline demo.
+For the optional long-history browser check and before/after measurements, see
+[local workload verification](performance.md). Do not add private inputs to CI.
 
 For the maintainer: confirm checks for the exact revision, inspect
 [notices and the SBOM](../THIRD_PARTY_NOTICES.md), [privacy](privacy.md), migrations
 and the [changelog](../CHANGELOG.md). Do not ship a development environment, local
-data, credentials, build logs or browser cache. Publishing a tag, GitHub release
-or installer requires separate approval. Passing the fixture does not clear other
+data, credentials, build logs or browser cache. Publishing a tag or GitHub release
+requires separate approval. Passing the fixture does not clear other
 datasets, provider accounts or platforms for distribution.
